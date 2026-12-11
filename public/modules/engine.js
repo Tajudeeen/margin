@@ -37,9 +37,9 @@ export function debts(s, asOf = day()) { return s.entries.filter(e => (e.kind ==
 export function commitments(s, today = day()) { return [...s.obligations, ...debts(s, today).filter(e => e.kind === 'creditStock' && e.remaining > 0).map(e => ({ id: e.id, date: e.dueDate ?? '', amount: e.remaining, note: e.note || 'Supplier credit' }))]; }
 // New historical cash activity may already be included in a counted balance.
 // Require another reconciliation rather than treating that balance as current.
-export function appendEntries(s, entries, closes = s.closes) {
+export function appendEntries(s, entries, closes = s.closes, afterBalanceCheck=false) {
     const business = { ...s.business };
-    if (business.balanceCheckedOn && entries.some(e => e.date < business.balanceCheckedOn && cashDelta(e) !== 0))
+    if (business.balanceCheckedOn && entries.some(e=>cashDelta(e)!==0&&(e.date<business.balanceCheckedOn||(e.date===business.balanceCheckedOn&&!afterBalanceCheck))))
         business.balanceReviewRequired = true;
     // A newly recorded loan is cash, but its repayment schedule must be reviewed.
     if (entries.some(e => e.kind === 'loan'))
@@ -104,7 +104,7 @@ export function reconcile(s, actual, id, reason, today = day()) {
     if (!validMoney(actual) || !reason.trim() || reason.length > 175 || !validDate(today) || today < s.business.openingDate || today > day())
         throw Error('Enter an actual balance and a short reconciliation reason.');
     const delta = actual - cash(s, today);
-    return validateState({ ...s, business: { ...s.business, balanceCheckedOn: today, balanceReviewRequired: today !== day() && !!s.business.balanceReviewRequired }, entries: delta ? [...s.entries, { id, date: today, kind: 'adjustment', amount: delta, note: 'Balance check: ' + reason.trim() }] : s.entries });
+    return validateState({ ...s, business: { ...s.business, balanceCheckedOn:today,balanceCheckedAt:new Date().toISOString(),balanceReviewRequired: today !== day() && !!s.business.balanceReviewRequired }, entries: delta ? [...s.entries, { id, date: today, kind: 'adjustment', amount: delta, note: 'Balance check: ' + reason.trim() }] : s.entries });
 }
 export function correctRecord(s, id, replacement, reason) {
     const before = s.entries.find(e => e.id === id);
@@ -173,7 +173,7 @@ const validDate = (x) => typeof x === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(x) 
 export function validateState(x) {
     const s = x;
     const b = s?.business;
-    if (s?.version !== 1 || !b || typeof b.name !== 'string' || !b.name.trim() || b.name.length > 100 || b.currency !== 'NGN' || !validDate(b.openingDate) || b.openingDate > day() || !validMoney(b.openingCash, true) || !validMoney(b.reserve) || (b.reserveReviewed !== undefined && typeof b.reserveReviewed !== 'boolean') || ![b.dailyReceipts, b.dailyStock, b.dailyExpenses].every(v => v === null || validMoney(v)) || (b.balanceCheckedOn !== undefined && (!validDate(b.balanceCheckedOn) || b.balanceCheckedOn > day())) || (b.balanceReviewRequired !== undefined && typeof b.balanceReviewRequired !== 'boolean') || typeof b.obligationsComplete !== 'boolean' || typeof s.demo !== 'boolean' || !Array.isArray(s.entries) || !Array.isArray(s.obligations) || s.entries.length > 10000 || s.obligations.length > 10000)
+    if (s?.version !== 1 || !b || typeof b.name !== 'string' || !b.name.trim() || b.name.length > 100 || b.currency !== 'NGN' || !validDate(b.openingDate) || b.openingDate > day() || !validMoney(b.openingCash, true) || !validMoney(b.reserve) || (b.reserveReviewed !== undefined && typeof b.reserveReviewed !== 'boolean') || ![b.dailyReceipts, b.dailyStock, b.dailyExpenses].every(v => v === null || validMoney(v)) || (b.balanceCheckedOn !== undefined && (!validDate(b.balanceCheckedOn) || b.balanceCheckedOn > day())) || (b.balanceCheckedAt!==undefined&&(typeof b.balanceCheckedAt!=='string'||!Number.isFinite(Date.parse(b.balanceCheckedAt))||new Date(b.balanceCheckedAt).toISOString()!==b.balanceCheckedAt||b.balanceCheckedOn===undefined)) || (b.balanceReviewRequired !== undefined && typeof b.balanceReviewRequired !== 'boolean') || typeof b.obligationsComplete !== 'boolean' || typeof s.demo !== 'boolean' || !Array.isArray(s.entries) || !Array.isArray(s.obligations) || s.entries.length > 10000 || s.obligations.length > 10000)
         throw Error('Invalid business backup.');
     const ids = new Set();
     for (const e of s.entries) {

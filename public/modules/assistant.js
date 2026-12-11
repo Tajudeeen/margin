@@ -55,12 +55,12 @@ export function validateDraft(value) {
     return { rows: d.rows.map(r => { if (!r || !allowed.has(r.kind) || !Number.isSafeInteger(r.amount) || r.amount <= 0 || r.amount > 99999999999 || typeof r.note !== 'string' || r.note.length > 200 || (r.cost !== undefined && (!['sale', 'creditSale'].includes(r.kind) || !Number.isSafeInteger(r.cost) || r.cost < 0 || r.cost > 99999999999)))
             throw Error('Invalid transaction draft.'); return { kind: r.kind, amount: r.amount, note: r.note, ...(r.cost === undefined ? {} : { cost: r.cost }) }; }), issues: [...d.issues] };
 }
-export function applyDraft(s, d, date, batchId) {
+export function applyDraft(s, d, date, batchId,afterBalanceCheck=false) {
     const checked = validateDraft(d);
     if (checked.issues.length || !checked.rows.length)
         throw Error('Resolve all ambiguities before saving.');
     const entries = checked.rows.map((r, i) => ({ ...r, date, id: `assistant-${batchId}-${i}` }));
-    return appendEntries(s, entries);
+    return appendEntries(s,entries,s.closes,afterBalanceCheck);
 }
 export const draftCashChange = (d) => validateDraft(d).rows.reduce((sum, r) => sum + cashDelta({ ...r, id: 'preview', date: day() }), 0);
 const money = (n) => new Intl.NumberFormat('en-NG', { style: 'currency', currency: 'NGN' }).format(n / 100);

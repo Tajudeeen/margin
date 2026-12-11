@@ -108,3 +108,5 @@ textarea{font:inherit;width:100%;resize:vertical;min-height:110px;border:1px sol
 .welcome:has(>.welcome-footer)>.welcome-footer{margin-top:auto}
 @media(max-width:900px){.product-footer{margin-top:24px}}
 @media(max-width:680px){.shell>main{padding-bottom:calc(88px + env(safe-area-inset-bottom,0px))}.shell>main>.product-footer{scroll-margin-bottom:calc(80px + env(safe-area-inset-bottom,0px))}}
+
+.exploratory-results{margin-top:16px;border-top:1px solid var(--line)}.exploratory-results>summary,.activity-suggestion>summary,.scheduled-payment summary{min-height:44px;cursor:pointer;font-weight:650;padding:10px 0}.scheduled-payment{border-bottom:1px solid var(--line);padding:8px 0}.scheduled-payment form{padding:12px;background:#f5f6f1;border-radius:12px}.activity-suggestion .check{margin:6px 0}.scheduled-payment:focus,.debtrow:focus{outline:3px solid #816ac9;outline-offset:4px}.results-stale #decision-results{opacity:.5}.decision-output .sectionhead h3{margin:0}.decision-output .statline b{overflow-wrap:anywhere}

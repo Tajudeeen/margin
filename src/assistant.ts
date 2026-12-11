@@ -31,10 +31,10 @@ export function validateDraft(value:unknown):Draft {
  if(!Array.isArray(d.rows)||d.rows.length>20||!Array.isArray(d.issues)||d.issues.length>25||d.issues.some(x=>typeof x!=='string'||!x.trim()||x.length>500))throw Error('Invalid assistant response.');
  return {rows:d.rows.map(r=>{if(!r||!allowed.has(r.kind)||!Number.isSafeInteger(r.amount)||r.amount<=0||r.amount>99999999999||typeof r.note!=='string'||r.note.length>200|| (r.cost!==undefined&&(!['sale','creditSale'].includes(r.kind)||!Number.isSafeInteger(r.cost)||r.cost<0||r.cost>99999999999)))throw Error('Invalid transaction draft.');return {kind:r.kind,amount:r.amount,note:r.note,...(r.cost===undefined?{}:{cost:r.cost})}}),issues:[...d.issues]};
 }
-export function applyDraft(s:State,d:Draft,date:string,batchId:string):State {
+export function applyDraft(s:State,d:Draft,date:string,batchId:string,afterBalanceCheck=false):State {
  const checked=validateDraft(d);if(checked.issues.length||!checked.rows.length)throw Error('Resolve all ambiguities before saving.');
  const entries:Entry[]=checked.rows.map((r,i)=>({...r,date,id:`assistant-${batchId}-${i}`}));
- return appendEntries(s,entries);
+ return appendEntries(s,entries,s.closes,afterBalanceCheck);
 }
 export const draftCashChange=(d:Draft)=>validateDraft(d).rows.reduce((sum,r)=>sum+cashDelta({...r,id:'preview',date:day()}),0);
 const money=(n:number)=>new Intl.NumberFormat('en-NG',{style:'currency',currency:'NGN'}).format(n/100);

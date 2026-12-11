@@ -97,3 +97,14 @@ textarea{font:inherit;width:100%;resize:vertical;min-height:110px;border:1px sol
 
 /* Trust and accessibility improvements. */
 .backup-reminder{display:flex;align-items:center;justify-content:space-between;gap:16px;flex-wrap:wrap}.backup-reminder h2{font-size:18px;margin:0 0 8px}.backup-reminder p{margin:0;line-height:1.5}.backup-reminder button{min-height:44px}.chart-summary{margin-top:12px}.chart-summary summary{font-weight:650;min-height:44px;cursor:pointer}.chart-summary .statline{gap:12px}.chart-summary .statline b{overflow-wrap:anywhere}.guided-tasks button:focus-visible,.backup-reminder button:focus-visible{outline:3px solid #6848a3;outline-offset:3px}#backup-tools:focus{outline:2px solid #6848a3;outline-offset:4px}#locked-backup-status:empty{display:none}@media(prefers-reduced-motion:reduce){*,*::before,*::after{scroll-behavior:auto!important;animation-duration:0.01ms!important;transition-duration:0.01ms!important}}
+
+/* Page footer: normal document flow, at the bottom even when content is short. */
+.shell{min-height:100dvh;align-items:stretch}
+.shell>main{min-height:100dvh;display:flex;flex-direction:column}
+.shell>main>.content{flex:1 0 auto;align-content:start}
+.product-footer{position:static;inset:auto;flex:0 0 auto;margin-top:32px}
+.welcome:has(>.welcome-footer){display:flex;flex-direction:column;justify-content:flex-start}
+.welcome:has(>.welcome-footer)>.welcome-grid{flex:1 0 auto;align-content:center}
+.welcome:has(>.welcome-footer)>.welcome-footer{margin-top:auto}
+@media(max-width:900px){.product-footer{margin-top:24px}}
+@media(max-width:680px){.shell>main{padding-bottom:calc(88px + env(safe-area-inset-bottom,0px))}.shell>main>.product-footer{scroll-margin-bottom:calc(80px + env(safe-area-inset-bottom,0px))}}

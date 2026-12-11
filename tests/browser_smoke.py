@@ -46,6 +46,34 @@ try:
         expect(page.locator('.balance')).to_contain_text('260,000')
         def nav(name):
             page.locator(f'.sidebar [data-tab={name}]').click()
+        # Footer must follow page content, not remain attached to the viewport.
+        for width,height in ((1440,900),(768,800),(360,800)):
+            page.set_viewport_size({'width':width,'height':height})
+            if width <= 680:
+                page.locator('.phone-nav [data-tab=records]').click()
+            elif width <= 900:
+                page.locator('.mobile-menu summary').click()
+                page.locator('.mobile-nav [data-tab=records]').click()
+            else:
+                nav('records')
+            footer=page.locator('.shell main > .product-footer')
+            expect(footer).to_have_css('position','static')
+            page.evaluate('window.scrollTo(0,0)')
+            expect(footer).not_to_be_in_viewport()
+            page.evaluate('window.scrollTo(0,document.documentElement.scrollHeight)')
+            expect(footer.locator('.footer-bottom')).to_be_in_viewport()
+            if width <= 680:
+                expect(page.locator('.phone-nav')).to_have_css('position','fixed')
+                expect(page.locator('.phone-nav')).to_be_in_viewport()
+                assert page.evaluate("document.querySelector('.product-footer').getBoundingClientRect().bottom <= document.querySelector('.phone-nav').getBoundingClientRect().top"), 'Footer covered by phone navigation'
+            page.evaluate('window.scrollTo(0,0)')
+            expect(footer).not_to_be_in_viewport()
+        # On a very tall viewport, the footer is pushed to the lower edge
+        # rather than directly following a short page's content.
+        page.set_viewport_size({'width':1440,'height':2400})
+        nav('decisions')
+        assert page.evaluate("""() => {const main=document.querySelector('.shell main'), footer=main.querySelector('.product-footer');return Math.abs(main.getBoundingClientRect().bottom-footer.getBoundingClientRect().bottom-parseFloat(getComputedStyle(main).paddingBottom))<2}"""), 'Footer is not at end of main'
+        page.set_viewport_size({'width':1440,'height':900})
         nav('records')
         page.locator('#record [name=amount]').fill('1234')
         page.locator('#record [name=cost]').fill('500')

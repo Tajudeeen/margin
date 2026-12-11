@@ -75,6 +75,8 @@ export function historyAssumptions(s, today = day()) { const dates = Array.from(
 export function readiness(s, today = day()) {
     const b = s.business, issues = [];
     const add = (code, message) => issues.push({ code, message });
+    if (b.reserveReviewed === false)
+        add('reserve', 'Choose how much emergency money to keep aside.');
     if (b.dailyReceipts === null)
         add('receipts', 'Enter estimated daily cash sales receipts.');
     if (b.dailyStock === null)
@@ -171,7 +173,7 @@ const validDate = (x) => typeof x === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(x) 
 export function validateState(x) {
     const s = x;
     const b = s?.business;
-    if (s?.version !== 1 || !b || typeof b.name !== 'string' || !b.name.trim() || b.name.length > 100 || b.currency !== 'NGN' || !validDate(b.openingDate) || b.openingDate > day() || !validMoney(b.openingCash, true) || !validMoney(b.reserve) || ![b.dailyReceipts, b.dailyStock, b.dailyExpenses].every(v => v === null || validMoney(v)) || (b.balanceCheckedOn !== undefined && (!validDate(b.balanceCheckedOn) || b.balanceCheckedOn > day())) || (b.balanceReviewRequired !== undefined && typeof b.balanceReviewRequired !== 'boolean') || typeof b.obligationsComplete !== 'boolean' || typeof s.demo !== 'boolean' || !Array.isArray(s.entries) || !Array.isArray(s.obligations) || s.entries.length > 10000 || s.obligations.length > 10000)
+    if (s?.version !== 1 || !b || typeof b.name !== 'string' || !b.name.trim() || b.name.length > 100 || b.currency !== 'NGN' || !validDate(b.openingDate) || b.openingDate > day() || !validMoney(b.openingCash, true) || !validMoney(b.reserve) || (b.reserveReviewed !== undefined && typeof b.reserveReviewed !== 'boolean') || ![b.dailyReceipts, b.dailyStock, b.dailyExpenses].every(v => v === null || validMoney(v)) || (b.balanceCheckedOn !== undefined && (!validDate(b.balanceCheckedOn) || b.balanceCheckedOn > day())) || (b.balanceReviewRequired !== undefined && typeof b.balanceReviewRequired !== 'boolean') || typeof b.obligationsComplete !== 'boolean' || typeof s.demo !== 'boolean' || !Array.isArray(s.entries) || !Array.isArray(s.obligations) || s.entries.length > 10000 || s.obligations.length > 10000)
         throw Error('Invalid business backup.');
     const ids = new Set();
     for (const e of s.entries) {

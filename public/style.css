@@ -88,3 +88,6 @@ textarea{font:inherit;width:100%;resize:vertical;min-height:110px;border:1px sol
 .workspace-security{border:1px solid var(--line);border-radius:16px;background:#f5f6f1;padding:16px;display:grid;gap:12px}.workspace-security h3{margin:0}.workspace-security p{margin:0}.locked-workspace{max-width:480px}.locked-workspace h1{font-size:clamp(26px,5vw,36px)}
 
 .storage-protection{display:grid;gap:6px;margin:0 0 16px}.storage-protection button{justify-content:flex-start;text-align:left}.storage-protection small{line-height:1.5}.sidebar{padding-bottom:24px}
+
+/* Simpler first-run experience and contextual guidance. */
+.setup-money{display:grid;gap:12px;border:1px solid var(--line);background:#f5f6f1;border-radius:16px;padding:16px;min-width:0}.setup-money h3{margin:0;font-size:17px}.setup-money small{margin:0}.guided-tasks{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,240px),1fr));gap:10px;margin:16px 0}.guided-tasks button{justify-content:flex-start;text-align:left;line-height:1.4;white-space:normal}.next-steps details,.scenario-options{border-top:1px solid var(--line)}.scenario-options summary{min-height:44px;display:flex;align-items:center}.scenario-options summary::before{content:'+';margin-right:8px}.scenario-options[open] summary::before{content:'−'}.scenario-options label{margin-top:12px}.next-steps{padding:clamp(16px,3vw,24px)}

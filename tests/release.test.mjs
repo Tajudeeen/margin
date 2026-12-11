@@ -87,3 +87,8 @@ test('shared palette, labelled settings and mobile disclosure navigation',()=>{
 test('phone navigation remains visible and accessible while larger screens keep their own navigation',()=>{
  const ui=read('src/ui.ts'),css=read('public/style.css');assert.match(ui,/class="phone-nav" aria-label="Phone navigation"/);assert.match(css,/\.phone-nav\{display:none\}/);assert.match(css,/\.phone-nav\{position:fixed/);assert.match(css,/env\(safe-area-inset-bottom/);
 });
+
+
+test('simple onboarding defers assumptions without assuming a zero reserve',()=>{
+ const ui=read('src/ui.ts'),engine=read('src/engine.ts');const setup=ui.slice(ui.indexOf('const setup='),ui.indexOf('const assistantPanel='));assert.match(setup,/Business name/);assert.match(setup,/Cash in hand/);assert.doesNotMatch(setup,/field\('Minimum emergency reserve/);assert.match(ui,/reserveReviewed:false/);assert.match(engine,/b\.reserveReviewed===false/);assert.match(ui,/class="guided-tasks"/);
+});

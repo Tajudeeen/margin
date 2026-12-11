@@ -10,7 +10,7 @@ if not tsc: raise SystemExit('Install TypeScript with npm install, or make tsc a
 with tempfile.TemporaryDirectory() as tmp:
     subprocess.run([tsc,'-p',str(root/'tsconfig.preview.json'),'--module','CommonJS','--moduleResolution','Node','--outDir',tmp],check=True,cwd=root)
     modules=[]
-    for name in ['engine','assistant','reports','backup','ui']:
+    for name in ['engine','assistant','reports','backup','workspace','ui']:
         code=(pathlib.Path(tmp)/(name+'.js')).read_text()
         if name=='ui':
             mark='data:image/svg+xml;base64,'+base64.b64encode((root/'public/icon.svg').read_bytes()).decode('ascii')
@@ -22,10 +22,10 @@ with tempfile.TemporaryDirectory() as tmp:
     modules.append('''factories["./storage.js"]=(require,module,exports)=>{
 const {sample,validateState}=require('./engine.js');let current=sample();
 exports.WorkspaceConflict=class WorkspaceConflict extends Error{};
-exports.load=async()=>structuredClone(current);
-exports.save=async(next,expected)=>{if(JSON.stringify(current)!==JSON.stringify(expected))throw new exports.WorkspaceConflict('Preview workspace changed');current=structuredClone(validateState(next));};
+exports.readWorkspace=async()=>structuredClone(current);
+exports.writeWorkspace=async(next,expected)=>{if(JSON.stringify(current)!==JSON.stringify(expected))throw new exports.WorkspaceConflict('Preview workspace changed');current=structuredClone(next);};
 };''')
     js="const factories=Object.create(null),modules=Object.create(null);function require(name){if(modules[name])return modules[name].exports;const module=modules[name]={exports:{}};if(!factories[name])throw Error('Missing module '+name);factories[name](require,module,module.exports);return module.exports;}\n"+'\n'.join(modules)+"\nrequire('./ui.js').mount(document.querySelector('#app'));"
-    css=(root/'public/style.css').read_text()+'''\n.preview-banner{background:#e9ff89;color:#23251a;padding:10px 16px;text-align:center;font:600 12px/1.5 system-ui,sans-serif;position:relative;z-index:20}.preview-banner strong{font-weight:800}.preview-banner+div .sidebar{top:0}#app details:has(button[value="remote"]){display:none}'''
+    css=(root/'public/style.css').read_text()+'''\n.preview-banner{background:#e9ff89;color:#23251a;padding:10px 16px;text-align:center;font:600 12px/1.5 system-ui,sans-serif;position:relative;z-index:20}.preview-banner strong{font-weight:800}.preview-banner+div .sidebar{top:0}#app details:has(button[value="remote"]),.workspace-security{display:none}'''
     output.write_text('<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="referrer" content="no-referrer"><meta http-equiv="Content-Security-Policy" content="default-src \'none\'; script-src \'unsafe-inline\'; style-src \'unsafe-inline\'; img-src data: blob:; connect-src \'none\'; object-src \'none\'; base-uri \'none\'; form-action \'none\'"><title>Margin — interactive preview</title><style>'+css+'</style></head><body><div class="preview-banner"><strong>INTERACTIVE DEMO</strong> · Sample data only · Changes reset when reopened · No real financial information</div><div id="app"></div><script>'+js.replace('</script','<\\/script')+'</script></body></html>',encoding='utf-8')
     print(output)

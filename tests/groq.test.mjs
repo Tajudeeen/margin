@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import { POST } from '../app/api/assistant/route.ts';
 
 test('Groq route: opt-in, authentication, request contract, validation and failure paths', async () => {
-  const names=['MARGIN_AI_ENABLE_RESTRICTED_TESTING','GROQ_API_KEY','GROQ_MODEL','MARGIN_AI_ACCESS_TOKEN'];
+  const names=['MARGIN_AI_ENABLE_RESTRICTED_TESTING','GROQ_API_KEY','GROQ_MODEL','MARGIN_AI_ACCESS_TOKEN','UPSTASH_REDIS_REST_URL','UPSTASH_REDIS_REST_TOKEN','VERCEL','NODE_ENV'];
   const previous=Object.fromEntries(names.map(n=>[n,process.env[n]]));
   const originalFetch=globalThis.fetch;
   let calls=0;
@@ -28,6 +28,7 @@ test('Groq route: opt-in, authentication, request contract, validation and failu
     return response();
   };
   try {
+    delete process.env.VERCEL;delete process.env.UPSTASH_REDIS_REST_URL;delete process.env.UPSTASH_REDIS_REST_TOKEN;process.env.NODE_ENV='test';
     process.env.MARGIN_AI_ENABLE_RESTRICTED_TESTING='false';
     process.env.GROQ_API_KEY='fake-test-key';
     process.env.MARGIN_AI_ACCESS_TOKEN=access;
@@ -53,4 +54,24 @@ test('Groq route: opt-in, authentication, request contract, validation and failu
     globalThis.fetch=originalFetch;
     for(const n of names){if(previous[n]===undefined)delete process.env[n];else process.env[n]=previous[n];}
   }
+});
+
+test('hosted Groq fails closed without an atomic quota, and quota failure never calls Groq',async()=>{
+ const names=['MARGIN_AI_ENABLE_RESTRICTED_TESTING','GROQ_API_KEY','GROQ_MODEL','MARGIN_AI_ACCESS_TOKEN','UPSTASH_REDIS_REST_URL','UPSTASH_REDIS_REST_TOKEN','VERCEL','NODE_ENV'];
+ const old=Object.fromEntries(names.map(n=>[n,process.env[n]]));const original=globalThis.fetch;
+ const token='test-only-access-token-123456789';let redisCalls=0,groqCalls=0,result=0;
+ const req=()=>new Request('https://example.test/api/assistant',{method:'POST',headers:{'Content-Type':'application/json',Authorization:'Bearer '+token},body:JSON.stringify({text:'Cash sales 5k'})});
+ try{
+  Object.assign(process.env,{VERCEL:'1',MARGIN_AI_ENABLE_RESTRICTED_TESTING:'true',GROQ_API_KEY:'fake-test-key',GROQ_MODEL:'openai/gpt-oss-20b',MARGIN_AI_ACCESS_TOKEN:token});
+  delete process.env.UPSTASH_REDIS_REST_URL;delete process.env.UPSTASH_REDIS_REST_TOKEN;
+  globalThis.fetch=async(url,options)=>{
+   if(String(url)==='https://test-db.upstash.io/'){redisCalls++;const args=JSON.parse(options.body);assert.equal(args[0],'EVAL');assert.equal(args[2],2);assert(!options.body.includes('Cash sales'));return Response.json({result});}
+   groqCalls++;return Response.json({choices:[{finish_reason:'stop',message:{content:JSON.stringify({rows:[{kind:'sale',amount:500000,note:'Cash sale'}],issues:[]})}}]});
+  };
+  assert.equal((await POST(req())).status,503);assert.equal(groqCalls,0);assert.equal(redisCalls,0);
+  process.env.UPSTASH_REDIS_REST_URL='https://test-db.upstash.io';process.env.UPSTASH_REDIS_REST_TOKEN='fake-redis-token';
+  assert.equal((await POST(req())).status,429);assert.equal(groqCalls,0);
+  result='bad';assert.equal((await POST(req())).status,503);assert.equal(groqCalls,0);
+  result=1;assert.equal((await POST(req())).status,200);assert.equal(groqCalls,1);assert.equal(redisCalls,3);
+ }finally{globalThis.fetch=original;for(const n of names){if(old[n]===undefined)delete process.env[n];else process.env[n]=old[n];}}
 });

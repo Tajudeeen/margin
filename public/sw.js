@@ -1,6 +1,6 @@
 const PREFIX='margin-scope:'+self.registration.scope+':';
-const CACHE=PREFIX+'v18';
-const ASSETS=['./index.html','./boot.js','./style.css','./modules/ui.js','./modules/assistant.js','./modules/engine.js','./modules/storage.js','./modules/reports.js','./modules/backup.js','./manifest.webmanifest','./icon.svg'];
+const CACHE=PREFIX+'v19';
+const ASSETS=['./index.html','./boot.js','./style.css','./modules/ui.js','./modules/assistant.js','./modules/engine.js','./modules/storage.js','./modules/workspace.js','./modules/reports.js','./modules/backup.js','./manifest.webmanifest','./icon.svg'];
 const shell=new URL('./index.html',self.registration.scope).href;
 const urls=new Set(ASSETS.map(path=>new URL(path,self.registration.scope).href));
 self.addEventListener('install',event=>event.waitUntil(caches.open(CACHE).then(cache=>cache.addAll(ASSETS.map(path=>new Request(new URL(path,self.registration.scope).href,{cache:'reload'}))))));

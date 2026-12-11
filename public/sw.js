@@ -1,5 +1,5 @@
 const PREFIX='margin-scope:'+self.registration.scope+':';
-const CACHE=PREFIX+'v17';
+const CACHE=PREFIX+'v18';
 const ASSETS=['./index.html','./boot.js','./style.css','./modules/ui.js','./modules/assistant.js','./modules/engine.js','./modules/storage.js','./modules/reports.js','./modules/backup.js','./manifest.webmanifest','./icon.svg'];
 const shell=new URL('./index.html',self.registration.scope).href;
 const urls=new Set(ASSETS.map(path=>new URL(path,self.registration.scope).href));

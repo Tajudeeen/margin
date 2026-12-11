@@ -82,3 +82,8 @@ test('shared palette, labelled settings and mobile disclosure navigation',()=>{
  const ui=read('src/ui.ts'),css=read('public/style.css');
  assert.match(ui,/class="settings-shortcut"/);assert.doesNotMatch(ui,/class="avatar"/);assert.match(ui,/<details class="mobile-menu">/);assert.match(ui,/key!=='Escape'/);assert.match(css,/\.hero\{background:var\(--margin-gradient\)/);assert.match(css,/\.launch-screen\{[^}]*background:var\(--margin-gradient\)/);assert.match(css,/\.product-footer\{[^}]*background:var\(--margin-gradient\)/);
 });
+
+
+test('phone navigation remains visible and accessible while larger screens keep their own navigation',()=>{
+ const ui=read('src/ui.ts'),css=read('public/style.css');assert.match(ui,/class="phone-nav" aria-label="Phone navigation"/);assert.match(css,/\.phone-nav\{display:none\}/);assert.match(css,/\.phone-nav\{position:fixed/);assert.match(css,/env\(safe-area-inset-bottom/);
+});

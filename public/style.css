@@ -70,3 +70,17 @@ textarea{font:inherit;width:100%;resize:vertical;min-height:110px;border:1px sol
 @media(min-width:1701px){.shell{max-width:1800px}.shell main{padding-inline:48px}}
 
 .offline-status[data-state=update]{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);padding:0;white-space:nowrap}
+
+/* Phones keep their frequent destinations within thumb reach; tablets use the disclosure menu. */
+.phone-nav{display:none}
+@media(max-width:680px){
+ .mobile-topbar .mobile-menu{display:none}
+ .mobile-topbar{min-height:58px}
+ .phone-nav{position:fixed;inset:auto 0 0;z-index:30;display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:2px;background:var(--nav-background);padding:6px 4px max(6px,env(safe-area-inset-bottom));box-shadow:0 -4px 20px #181b252b}
+ .phone-nav .nav{display:flex;flex-direction:column;justify-content:center;gap:4px;min-width:0;min-height:52px;width:100%;margin:0;padding:6px 1px;border-radius:10px;font-size:10px}
+ .phone-nav .nav span{max-width:100%;font-size:10px;line-height:1.1;letter-spacing:-.2px;overflow-wrap:anywhere}
+ .phone-nav .nav svg{width:19px;height:19px;flex:none}
+ .shell main{padding-bottom:calc(88px + env(safe-area-inset-bottom,0px))}
+ body:has(.phone-nav) .release-update:not([hidden]),body:has(.phone-nav) .offline-status[data-state=warning],body:has(.phone-nav) .offline-status[data-state=info]{margin-bottom:calc(78px + env(safe-area-inset-bottom,0px))}
+}
+@media(max-width:360px){.phone-nav .nav span{font-size:9px}.phone-nav .nav svg{width:18px;height:18px}}

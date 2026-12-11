@@ -140,9 +140,9 @@ try:
         m.locator('#setup [name=reserve]').fill('5000')
         m.get_by_role('button', name='Create business').click()
         expect(m.get_by_role('heading', name='Close the day')).to_be_visible()
-        m.locator('.mobile-menu summary').click()
-        m.locator('.mobile-nav [data-tab=home]').click()
-        expect(m.locator('.mobile-nav')).to_be_hidden()
+        expect(m.locator('.phone-nav')).to_be_visible()
+        m.locator('.phone-nav [data-tab=home]').click()
+        expect(m.locator('.mobile-menu')).to_be_hidden()
         expect(m.locator('.balance')).to_contain_text('30,000')
         expect(m.locator('.hero')).to_contain_text('Incomplete data')
         assert m.evaluate('document.documentElement.scrollWidth <= innerWidth'), 'Mobile viewport overflow'
@@ -150,7 +150,14 @@ try:
         for width in (320, 360, 390, 768, 900, 1024, 1280, 1440, 1920):
             page.set_viewport_size({'width':width,'height':900})
             for section in ('home','records','decisions','reserves','assistant','settings'):
-                if width <= 900:
+                if width <= 680:
+                    expect(page.locator('.sidebar')).to_be_hidden()
+                    expect(page.locator('.mobile-menu')).to_be_hidden()
+                    expect(page.locator('.phone-nav')).to_be_visible()
+                    page.locator(f'.phone-nav [data-tab={section}]').click()
+                    expect(page.locator(f'.phone-nav [data-tab={section}]')).to_have_attribute('aria-current','page')
+                elif width <= 900:
+                    expect(page.locator('.phone-nav')).to_be_hidden()
                     expect(page.locator('.sidebar')).to_be_hidden()
                     expect(page.locator('.mobile-nav')).to_be_hidden()
                     page.locator('.mobile-menu summary').click()
@@ -160,11 +167,12 @@ try:
                     expect(page.locator('.mobile-topbar')).to_be_hidden()
                     page.locator(f'.sidebar [data-tab={section}]').click()
                 assert page.evaluate('document.documentElement.scrollWidth <= innerWidth + 1'), f'Overflow: {width}px {section}'
-            if width <= 900:
+            if 680 < width <= 900:
                 page.locator('.mobile-menu summary').click()
                 page.keyboard.press('Escape')
                 expect(page.locator('.mobile-nav')).to_be_hidden()
-            else:
+            elif width > 900:
+                expect(page.locator('.phone-nav')).to_be_hidden()
                 expect(page.get_by_role('button',name='Business settings',exact=True)).to_have_text('Settings')
         assert not errors, errors
         browser.close()

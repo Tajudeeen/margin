@@ -31,6 +31,6 @@ with tempfile.TemporaryDirectory() as tmp:
         with page.expect_download() as event:page.get_by_role('button',name='Export JSON backup').click()
         event.value.save_as(backup);restored=json.loads(backup.read_text());assert restored['entries']==state['entries'];assert restored['business']['balanceReviewRequired'] is True;assert restored['business']['obligationsComplete'] is False
         mobile=browser.new_context(viewport={'width':390,'height':844},is_mobile=True,has_touch=True);m=mobile.new_page();m.set_content(preview.read_text(),wait_until='load')
-        m.locator('.mobile-menu summary').click();m.locator('.mobile-nav [data-tab=settings]').click();m.locator('#restore').set_input_files(str(incoming));expect(m.get_by_role('heading',name='Review your backup')).to_be_visible();assert m.evaluate('document.documentElement.scrollWidth <= innerWidth')
+        m.locator('.phone-nav [data-tab=settings]').click();m.locator('#restore').set_input_files(str(incoming));expect(m.get_by_role('heading',name='Review your backup')).to_be_visible();assert m.evaluate('document.documentElement.scrollWidth <= innerWidth')
         assert not errors,errors;browser.close()
         print('PASS: actual standalone UI export, validation, review, cancellation, confirmed restore, decision gating, mobile review layout')

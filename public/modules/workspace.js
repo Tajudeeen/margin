@@ -43,6 +43,13 @@ export class WorkspaceStore{
    this.raw=latest;this.current=state;this.secret=password;this.phaseValue='ready';
   }finally{this.pending=false}
  }
+ // Return only the latest encrypted payload. Never decrypt or write in this operation.
+ async exportLockedBackup(){
+  if(this.pending||this.phaseValue!=='locked')throw Error('Lock the protected workspace first.');
+  this.pending=true;
+  try{const latest=await this.adapter.read();if(!isProtected(latest))throw new WorkspaceConflict();return latest.payload}
+  finally{this.pending=false}
+ }
  lock(){
   if(this.pending||!this.secret||!['ready','blocked'].includes(this.phaseValue))throw Error('Cannot lock this workspace right now.');
   this.current=null;this.secret=null;this.phaseValue='locked';

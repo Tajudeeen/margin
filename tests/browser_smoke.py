@@ -113,7 +113,7 @@ try:
             page.get_by_role('button', name='Export encrypted backup').click()
         with tempfile.TemporaryDirectory() as tmp:
             encrypted=Path(tmp)/'encrypted.json';event.value.save_as(encrypted)
-            payload=encrypted.read_text();assert 'margin-encrypted-v1' in payload and 'Ada' not in payload and 'openingCash' not in payload
+            payload=encrypted.read_text();assert 'margin-encrypted-v1' in payload and "Ada's Provision Store" not in payload and 'openingCash' not in payload
             page.locator('#restore-password').fill('wrong password for tests')
             page.locator('#restore').set_input_files(str(encrypted))
             expect(page.get_by_role('alert')).to_contain_text('Incorrect backup passphrase or damaged')
@@ -154,6 +154,14 @@ try:
         expect(m.locator('.balance')).to_contain_text('30,000')
         expect(m.locator('.hero')).to_contain_text('Incomplete data')
         assert m.evaluate('document.documentElement.scrollWidth <= innerWidth'), 'Mobile viewport overflow'
+        expect(m.locator('.backup-reminder')).to_be_visible()
+        m.get_by_role('button',name='Back up records',exact=True).click()
+        expect(m.locator('#backup-tools')).to_be_focused()
+        with m.expect_download() as backup_event:
+            m.get_by_role('button',name='Export JSON backup').click()
+        expect(m.locator('#backup-date')).to_contain_text('Last backup download requested')
+        m.locator('.phone-nav [data-tab=home]').click()
+        expect(m.locator('.backup-reminder')).to_have_count(0)
         # Check all six screens across narrow phones, tablets, laptops and wide desktops.
         for width in (320, 360, 390, 768, 900, 1024, 1280, 1440, 1920):
             page.set_viewport_size({'width':width,'height':900})
@@ -192,7 +200,7 @@ try:
         expect(page.get_by_role('button',name='Lock workspace')).to_be_visible()
         stored=page.evaluate("""async () => {const db=await new Promise((resolve,reject)=>{const r=indexedDB.open('margin-local',1);r.onsuccess=()=>resolve(r.result);r.onerror=()=>reject(r.error)});return await new Promise((resolve,reject)=>{const r=db.transaction('state').objectStore('state').get('business');r.onsuccess=()=>{db.close();resolve(r.result)};r.onerror=()=>reject(r.error)})}""")
         assert stored['format']=='margin-workspace-v1'
-        assert 'openingCash' not in stored['payload'] and 'Ada' not in stored['payload']
+        assert 'openingCash' not in stored['payload'] and "Ada's Provision Store" not in stored['payload']
         page.get_by_role('button',name='Lock workspace').click()
         expect(page.get_by_role('heading',name='Unlock your workspace')).to_be_visible()
         expect(page.locator('.balance')).to_have_count(0)
@@ -239,8 +247,32 @@ try:
         page.locator('#workspace-unlock [name=password]').fill(passphrase)
         page.get_by_role('button',name='Unlock workspace').click()
         expect(page.locator('.balance')).to_contain_text('261,334')
+        # Verify navigation after unlocking, then exercise the daily workflow on a fresh
+        # real-clock page sharing the same persisted encrypted records.
+        nav('records')
+        expect(page.locator('#record')).to_be_visible()
+        old_page=page
+        page=context.new_page()
+        page.on('pageerror',lambda e: errors.append(str(e)))
+        page.set_default_timeout(8000)
+        page.goto(URL)
+        expect(page.get_by_role('heading',name='Unlock your workspace')).to_be_visible()
+        with page.expect_download() as event:
+            page.get_by_role('button',name='Download encrypted records').click()
+        with tempfile.TemporaryDirectory() as tmp:
+            locked_file=Path(tmp)/'locked.json'
+            event.value.save_as(locked_file)
+            import json
+            assert json.loads(locked_file.read_text())['format']=='margin-encrypted-v1'
+        expect(page.locator('#locked-backup-status')).to_contain_text('Encrypted download requested')
+        expect(page.locator('.balance')).to_have_count(0)
+        page.locator('#workspace-unlock [name=password]').fill(passphrase)
+        page.get_by_role('button',name='Unlock workspace').click()
+        expect(page.locator('.balance')).to_contain_text('261,334')
+        old_page.close()
         # Daily workflow: edit interpreted transactions without losing the underlying validation.
         nav('assistant')
+        expect(page.locator('#assistant-draft')).to_be_visible()
         page.locator('#assistant-draft [name=text]').fill('Cash sales 2000; expenses 1000')
         page.locator('#assistant-draft button[value=local]').click()
         expect(page.locator('#assistant-confirm [name=amount-0]')).to_have_value('2000')

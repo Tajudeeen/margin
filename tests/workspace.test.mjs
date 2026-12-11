@@ -43,3 +43,8 @@ test('concurrent write attempts do not race in one workspace',async()=>{
 test('a blocked protected session can still clear decrypted data by locking',async()=>{
  const db=memory(sample()),a=new WorkspaceStore(db.adapter),b=new WorkspaceStore(db.adapter);await a.open();await a.protect(password);await b.open();await b.unlock(password);const changed=structuredClone(sample());changed.business.reserve++;await a.commit(changed);await assert.rejects(b.commit(sample()),WorkspaceConflict);assert.equal(b.phase,'blocked');b.lock();assert.equal(b.state,null);assert.equal(b.phase,'locked');await b.unlock(password);assert.deepEqual(b.state,changed);
 });
+
+
+test('locked export returns only current ciphertext and never unlocks or mutates the stored workspace',async()=>{
+ const s=sample(),db=memory(s),w=new WorkspaceStore(db.adapter);await w.open();await assert.rejects(w.exportLockedBackup(),/Lock the protected/);await w.protect(password);w.lock();const before=structuredClone(db.data),payload=await w.exportLockedBackup();assert.equal(payload,before.payload);assert.deepEqual(db.data,before);assert.equal(w.phase,'locked');assert.equal(w.state,null);assert.equal(JSON.parse(payload).format,'margin-encrypted-v1');const {decodeBackupFile}=await import('../public/modules/backup.js');assert.deepEqual(await decodeBackupFile(payload,password),s);
+});

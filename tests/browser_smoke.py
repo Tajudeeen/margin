@@ -217,7 +217,8 @@ try:
                 expect(page.locator('.mobile-nav')).to_be_hidden()
             elif width > 900:
                 expect(page.locator('.phone-nav')).to_be_hidden()
-                expect(page.get_by_role('button',name='Business settings',exact=True)).to_have_text('Settings')
+                expect(page.locator('header [data-tab=settings]')).to_have_count(0)
+                expect(page.locator('.sidebar [data-tab=settings]')).to_be_visible()
         # Dedicated encrypted workspace lifecycle, with real IndexedDB and Web Crypto.
         page.set_viewport_size({'width':1440,'height':900})
         nav('settings')

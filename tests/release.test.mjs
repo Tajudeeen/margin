@@ -71,3 +71,8 @@ test('brand mark, launch screen and footer ship in the real shell and preview',(
  const ui=read('src/ui.ts'),html=read('public/index.html'),icon=read('public/icon.svg');
  assert.match(icon,/viewBox="0 0 192 192"/);assert.match(html,/class="launch-screen"/);assert.match(ui,/class="launch-screen"/);assert.match(ui,/class="product-footer"/);assert.match(ui,/aria-label="Product shortcuts"/);assert.match(ui,/github.com\/Tajudeeen\/margin\/issues/);assert.match(read('scripts/build-preview.py'),/data:image\/svg\+xml;base64,/);assert.match(read('README.md'),/https:\/\/exploremargin\.vercel\.app/);
 });
+
+
+test('launch waits at least 1.5 seconds and until storage is ready',()=>{
+ for(const path of ['src/ui.ts','public/modules/ui.js']){const source=read(path);assert.match(source,/setTimeout\(resolve,\s*1500\)/);assert.match(source,/Promise\.all\(\[minimumLaunch,\s*workspaceReady\]\)\.then\(render\)/);}
+});

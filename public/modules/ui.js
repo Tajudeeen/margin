@@ -508,10 +508,12 @@ export function mount(root) {
     root.addEventListener('submit', submit);
     root.addEventListener('change', change);
     root.innerHTML = '<div class="launch-screen" role="status"><div class="launch-inner"><img src="./icon.svg" width="112" height="112" alt=""><div class="launch-wordmark">margin<span>.</span></div><p>Know before you <strong>spend.</strong></p><span class="launch-progress" aria-hidden="true"></span><small>Opening your workspace…</small></div></div>';
-    void load().then(x => { if (disposed)
+    const minimumLaunch = new Promise(resolve => setTimeout(resolve, 1500));
+    const workspaceReady = load().then(x => { if (disposed)
         return; if (x) {
         s = x;
         initialized = true;
-    } }).catch(e => { storageBlocked = true; error = 'Local storage unavailable (writes disabled): ' + e.message; }).finally(render);
+    } }).catch(e => { storageBlocked = true; error = 'Local storage unavailable (writes disabled): ' + e.message; });
+    void Promise.all([minimumLaunch, workspaceReady]).then(render);
     return () => { disposed = true; root.removeEventListener('click', handler); root.removeEventListener('submit', submit); root.removeEventListener('change', change); };
 }

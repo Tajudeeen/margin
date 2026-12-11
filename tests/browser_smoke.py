@@ -30,8 +30,11 @@ try:
         errors = []
         page.on('pageerror', lambda e: errors.append(str(e)))
         page.set_default_timeout(8000)
+        started = time.monotonic()
         page.goto(URL, timeout=10000)
+        expect(page.locator('.launch-screen')).to_be_visible()
         expect(page.get_by_role('heading', name='Know before you spend.')).to_be_visible()
+        assert time.monotonic() - started >= 1.45, 'Splash dismissed before minimum display duration'
         page.get_by_role('button', name='Explore sample business').click()
         expect(page.locator('.balance')).to_contain_text('260,000')
         expect(page.locator('.sidebar .brand-mark')).to_be_visible()

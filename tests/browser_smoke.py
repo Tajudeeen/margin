@@ -247,10 +247,22 @@ try:
         page.locator('#workspace-unlock [name=password]').fill(passphrase)
         page.get_by_role('button',name='Unlock workspace').click()
         expect(page.locator('.balance')).to_contain_text('261,334')
-        # Verify navigation after unlocking, then exercise the daily workflow on a fresh
-        # real-clock page sharing the same persisted encrypted records.
-        nav('records')
-        expect(page.locator('#record')).to_be_visible()
+        # No discard prompt or immediate relock is allowed after an inactivity unlock.
+        unexpected_dialogs=[]
+        def reject_unexpected(dialog):
+            unexpected_dialogs.append(dialog.message)
+            dialog.dismiss()
+        page.on('dialog',reject_unexpected)
+        try:
+            nav('records')
+            expect(page.locator('#record')).to_be_visible()
+            expect(page.locator('.sidebar [data-tab=records]')).to_have_attribute('aria-current','page')
+            assert not unexpected_dialogs, unexpected_dialogs
+        except Exception:
+            print('Post-unlock diagnostic:',page.locator('main').inner_text()[:2000],unexpected_dialogs,errors,flush=True)
+            raise
+        finally:
+            page.remove_listener('dialog',reject_unexpected)
         old_page=page
         page=context.new_page()
         page.on('pageerror',lambda e: errors.append(str(e)))

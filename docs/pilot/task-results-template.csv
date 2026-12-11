@@ -1,0 +1,1 @@
+participant_id,business_category,device_category,task_id,attempted,completed_unassisted,completed_assisted,elapsed_seconds,interpretation_correct,duplicate_or_data_loss,observation_redacted,severity

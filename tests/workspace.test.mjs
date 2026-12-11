@@ -38,3 +38,8 @@ test('unknown formats and plaintext disguised as encryption fail closed',async()
 test('concurrent write attempts do not race in one workspace',async()=>{
  const s=sample(),db=memory(s),w=new WorkspaceStore(db.adapter);await w.open();const pending=w.protect(password);await assert.rejects(w.commit(s),/not ready/);await pending;assert(isProtected(db.data));
 });
+
+
+test('a blocked protected session can still clear decrypted data by locking',async()=>{
+ const db=memory(sample()),a=new WorkspaceStore(db.adapter),b=new WorkspaceStore(db.adapter);await a.open();await a.protect(password);await b.open();await b.unlock(password);const changed=structuredClone(sample());changed.business.reserve++;await a.commit(changed);await assert.rejects(b.commit(sample()),WorkspaceConflict);assert.equal(b.phase,'blocked');b.lock();assert.equal(b.state,null);assert.equal(b.phase,'locked');await b.unlock(password);assert.deepEqual(b.state,changed);
+});

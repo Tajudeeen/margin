@@ -86,3 +86,5 @@ textarea{font:inherit;width:100%;resize:vertical;min-height:110px;border:1px sol
 @media(max-width:360px){.phone-nav .nav span{font-size:9px}.phone-nav .nav svg{width:18px;height:18px}}
 
 .workspace-security{border:1px solid var(--line);border-radius:16px;background:#f5f6f1;padding:16px;display:grid;gap:12px}.workspace-security h3{margin:0}.workspace-security p{margin:0}.locked-workspace{max-width:480px}.locked-workspace h1{font-size:clamp(26px,5vw,36px)}
+
+.storage-protection{display:grid;gap:6px;margin:0 0 16px}.storage-protection button{justify-content:flex-start;text-align:left}.storage-protection small{line-height:1.5}.sidebar{padding-bottom:24px}

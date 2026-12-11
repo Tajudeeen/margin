@@ -44,7 +44,7 @@ export class WorkspaceStore{
   }finally{this.pending=false}
  }
  lock(){
-  if(this.pending||!this.secret||this.phaseValue!=='ready')throw Error('Cannot lock this workspace right now.');
+  if(this.pending||!this.secret||!['ready','blocked'].includes(this.phaseValue))throw Error('Cannot lock this workspace right now.');
   this.current=null;this.secret=null;this.phaseValue='locked';
  }
  async commit(next){

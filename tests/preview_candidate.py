@@ -24,6 +24,7 @@ with tempfile.TemporaryDirectory() as tmp:
         page.locator('.sidebar [data-tab=home]').click();page.locator('[data-horizon="90"]').click();expect(page.get_by_text('Day 90',exact=True)).to_be_visible();expect(page.get_by_text('Estimated surplus · 30 days',exact=True)).to_be_visible()
         page.locator('.sidebar [data-tab=decisions]').click();expect(page.get_by_role('heading',name='90-day decision result')).to_be_visible();page.locator('[data-horizon="7"]').click();expect(page.get_by_role('heading',name='7-day decision result')).to_be_visible()
         mobile=browser.new_page(viewport={'width':360,'height':800},is_mobile=True,has_touch=True);mobile.set_content(preview.read_text(),wait_until='load');expect(mobile.locator('.balance')).to_be_visible();assert mobile.evaluate('document.documentElement.scrollWidth <= innerWidth')
+        mobile.locator('.mobile-menu summary').click();mobile.locator('.mobile-nav [data-tab=home]').click();expect(mobile.locator('.mobile-nav')).to_be_hidden()
         mobile.get_by_role('button',name='Bought stock').click();expect(mobile.locator('#record [name=kind]')).to_have_value('stock');assert mobile.evaluate('document.documentElement.scrollWidth <= innerWidth')
         assert not errors,errors;browser.close()
         print('PASS: dashboard shortcuts, amount focus, invalid entry preservation, successful save and balance update, grounded question routing, unsupported question fallback, 7/90-day horizons, 30-day surplus policy label, mobile layout')

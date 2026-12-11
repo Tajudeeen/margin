@@ -63,7 +63,7 @@ test('Vercel uses locked dependencies and the tested Next.js build',()=>{
 });
 
 test('offline updates ask users to reopen all tabs rather than force activation mid-session',()=>{
- assert.match(read('public/boot.js'),/registration\.waiting/);assert.match(read('public/boot.js'),/Close all Margin tabs/);assert.doesNotMatch(read('public/sw.js'),/skipWaiting\s*\(/);
+ assert.match(read('public/boot.js'),/registration\.waiting/);assert.match(read('public/index.html'),/close all Margin tabs/);assert.match(read('public/boot.js'),/update.hidden = state !== 'update'/);assert.doesNotMatch(read('public/sw.js'),/skipWaiting\s*\(/);
 });
 
 
@@ -75,4 +75,10 @@ test('brand mark, launch screen and footer ship in the real shell and preview',(
 
 test('launch waits at least 1.5 seconds and until storage is ready',()=>{
  for(const path of ['src/ui.ts','public/modules/ui.js']){const source=read(path);assert.match(source,/setTimeout\(resolve,\s*1500\)/);assert.match(source,/Promise\.all\(\[minimumLaunch,\s*workspaceReady\]\)\.then\(render\)/);}
+});
+
+
+test('shared palette, labelled settings and mobile disclosure navigation',()=>{
+ const ui=read('src/ui.ts'),css=read('public/style.css');
+ assert.match(ui,/class="settings-shortcut"/);assert.doesNotMatch(ui,/class="avatar"/);assert.match(ui,/<details class="mobile-menu">/);assert.match(ui,/key!=='Escape'/);assert.match(css,/\.hero\{background:var\(--margin-gradient\)/);assert.match(css,/\.launch-screen\{[^}]*background:var\(--margin-gradient\)/);assert.match(css,/\.product-footer\{[^}]*background:var\(--margin-gradient\)/);
 });

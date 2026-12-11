@@ -3,8 +3,8 @@
   "short_name": "Margin",
   "start_url": "./index.html",
   "display": "standalone",
-  "background_color": "#19112d",
-  "theme_color": "#19112d",
+  "background_color": "#181b25",
+  "theme_color": "#181b25",
   "icons": [
     {
       "src": "icon.svg",

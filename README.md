@@ -1,4 +1,4 @@
-# Margin · v0.13 release candidate
+# Margin · hackathon release candidate
 
 **Know before you spend.** Margin is a local-first financial decision tool for microbusinesses. Built from scratch for Zura Hack: Beta Edition (fintech and payments). It helps an owner understand cash runway, profit, restocking affordability, protected savings and downside scenarios. It is a planning prototype, not a bank, investment platform or guarantee of financial safety.
 
@@ -31,7 +31,7 @@ npm run build
 npm run dev
 ```
 
-Node 22 is recommended. Next.js redirects its homepage to the same canonical PWA shell (`/index.html`). To deploy on Vercel, import `Tajudeeen/margin` from GitHub, select the `main` production branch and name the project `margin`. The committed `vercel.json` uses Next.js, `npm ci` and `npm run build`. The designated production URL is `https://exploremargin.vercel.app`. No environment variables are needed for manual workflows and the local assistant. A static host may instead publish `public/` after `npm run preview:compile`; it has no external AI API. A manual GitHub Pages workflow is included as an alternative. The production build and browser smoke gates passed in GitHub Actions run [48814392111](https://github.com/Tajudeeen/margin/actions/runs/48814392111). Deployment itself requires an authorized Vercel account.
+Node 22 is recommended. Next.js redirects its homepage to the same canonical PWA shell (`/index.html`). To deploy on Vercel, import `Tajudeeen/margin` from GitHub, select the `main` production branch and name the project `margin`. The committed `vercel.json` uses Next.js, `npm ci` and `npm run build`. The designated production URL is `https://exploremargin.vercel.app`. No environment variables are needed for manual workflows and the local assistant. A static host may instead publish `public/` after `npm run preview:compile`; it has no external AI API. A manual GitHub Pages workflow is included as an alternative. The live deployment is verified independently by GitHub Actions. Deployment configuration requires an authorized Vercel account.
 
 ## Features
 
@@ -68,7 +68,7 @@ python tests/browser_smoke.py
 python tests/production_smoke.py
 ```
 
-GitHub Actions run [48814392111](https://github.com/Tajudeeen/margin/actions/runs/48814392111) passed 94 regression tests, six actual fast-check properties, the Next.js production build, static asset tests, and Chromium acceptance suites against both the static and built Next.js application. The browser checks include persistence after reload, cross-tab conflict rejection, encrypted backup restoration, offline reload and mobile onboarding. The dependency lockfile is committed; use `npm ci`. These results apply to the tested commit; verify subsequent changes and the final Vercel URL separately. External AI provider connectivity and real-user validation remain unverified.
+The [application CI](https://github.com/Tajudeeen/margin/actions/workflows/verify.yml), [dependency audit](https://github.com/Tajudeeen/margin/actions/workflows/security.yml), and [live deployment verification](https://github.com/Tajudeeen/margin/actions/workflows/live-deployment.yml) are the release gates. The most recent completed financial suite at commit `7d3ecdb` passed 119 regression tests and six fast-check properties, plus the production build and static checks. Its browser suite stopped on an ambiguous disclosure selector; the corrected selector must pass the entire browser suite before the release is declared verified. The dependency audit and live asset/header verification passed for that commit. External AI connectivity and real-user validation remain unverified. See [release checklist](docs/release-candidate.md) for the submission gate.
 
 ## Privacy, scope and limitations
 

@@ -114,7 +114,7 @@ try:
         page.locator('#simulation [name=drop]').fill('0')
         page.locator('#simulation [name=rise]').fill('0')
         page.get_by_role('button',name='Check affordability').click()
-        page.locator('.exploratory-results summary').click()
+        page.locator('.exploratory-results > summary').click()
         page.locator('.exploratory-results [data-horizon="7"]').click()
         expect(page.locator('.decision-result')).to_contain_text('Would go below')
         page.locator('#simulation [name=purchase]').fill('50000')

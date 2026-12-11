@@ -87,3 +87,7 @@ Protected workspaces automatically lock after five minutes without interaction, 
 ## Simplified first use
 
 New business setup requires only the name and starting cash/bank amounts. Emergency money and usual daily sales, stock and expenses are entered later through guided next steps. The financial engine treats an unreviewed emergency reserve as incomplete; a new business cannot obtain spending estimates simply by accepting a silent zero. Existing workspaces retain their saved reserve. The dashboard and decision screens use plain-language labels, and scenario assumptions are expandable. Manual accounting categories and all existing validation rules remain available.
+
+## Daily workflow refinement
+
+Records starts with quick entry, followed by daily summary and transaction history. Quick amount buttons and context-sensitive cost and credit due-date fields reduce unnecessary inputs. Reports, debts and upcoming payments remain available in an expandable section. Daily summaries are disabled for dates with existing individual summary-category records; the engine still rejects duplicates. Assistant drafts allow type, amount, note and applicable cost edits, preview the resulting cash movement and require renewed confirmation. Unresolved ambiguities still block saving. Decision results distinguish immediate cash, the emergency target and the standard 30-day check; editing inputs marks the previous result stale.

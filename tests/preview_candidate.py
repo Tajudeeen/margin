@@ -18,7 +18,7 @@ with tempfile.TemporaryDirectory() as tmp:
         page.locator('#record button[type=submit]').click();expect(page.locator('#record .form-error')).to_contain_text('greater than zero');expect(page.locator('#record [name=note]')).to_have_value('Preserve this note')
         page.locator('#record [name=amount]').fill('1000');page.locator('#record [name=cost]').fill('700');page.locator('#record button[type=submit]').click();expect(page.locator('.saved-notice')).to_be_visible()
         page.locator('.sidebar [data-tab=home]').click();expect(page.locator('.balance')).to_contain_text('261,000')
-        page.get_by_role('button',name='Record expense').click();expect(page.locator('#record [name=kind]')).to_have_value('expense')
+        page.get_by_role('button',name='Record expense').click();expect(page.locator('#record [name=kind]')).to_have_value('expense');expect(page.locator('#record [name=cost]')).to_be_hidden()
         page.locator('.sidebar [data-tab=assistant]').click();page.locator('#assistant-chat [name=question]').fill('Can I restock with 50k?');page.locator('#assistant-chat button').click();expect(page.locator('.assistant-answer')).to_contain_text('50,000');expect(page.locator('.assistant-answer')).to_contain_text('No transaction has been recorded.')
         page.locator('#assistant-chat [name=question]').fill('Tell me what stock to buy');page.locator('#assistant-chat button').click();expect(page.locator('.assistant-answer')).to_contain_text('not supported')
         page.locator('.sidebar [data-tab=home]').click();page.locator('[data-horizon="90"]').click();expect(page.get_by_text('Day 90',exact=True)).to_be_visible();expect(page.get_by_text('Estimated money available · 30 days',exact=True)).to_be_visible()

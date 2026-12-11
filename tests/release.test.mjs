@@ -45,7 +45,7 @@ test('Next hosting adds security headers and revalidates the service worker',asy
 test('experimental external AI is explicitly disabled unless opted in by server operator',()=>{
  const route=read('app/api/assistant/route.ts');
  assert(route.indexOf("MARGIN_AI_ENABLE_RESTRICTED_TESTING!=='true'")>=0);
- assert(route.indexOf("MARGIN_AI_ENABLE_RESTRICTED_TESTING!=='true'")<route.indexOf('await fetch(target'));
+ const post=route.slice(route.indexOf('export async function POST'));assert(post.indexOf("MARGIN_AI_ENABLE_RESTRICTED_TESTING!=='true'")<post.indexOf('await takeQuota()'));assert(post.indexOf('await takeQuota()')<post.indexOf('await fetch(target'));
  assert.match(read('.env.example'),/^MARGIN_AI_ENABLE_RESTRICTED_TESTING=false$/m);
  assert.match(route,/providerSize>65536/);
 });

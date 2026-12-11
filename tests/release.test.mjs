@@ -6,8 +6,8 @@ const read=p=>readFileSync(new URL('../'+p,import.meta.url),'utf8');
 function worker(){
  const handlers={};const stored=new Map();const requests=[];let claimed=false;
  const scope='https://example.test/margin/';
- const cache={addAll:async paths=>paths.forEach(p=>stored.set(new URL(p,scope).href,'asset:'+p)),match:async req=>stored.get(typeof req==='string'?req:req.url)};
- const context={URL,Set,Promise,self:{registration:{scope},location:{origin:'https://example.test'},clients:{claim:()=>{claimed=true}},addEventListener:(k,h)=>handlers[k]=h},caches:{open:async()=>cache,keys:async()=>['margin-scope:https://example.test/margin/:v9','margin-scope:https://example.test/other/:v9','margin-v9','other-cache'],delete:async k=>requests.push(k)},fetch:async r=>{requests.push(r.url);return 'network'}};
+ const cache={addAll:async paths=>paths.forEach(p=>{assert.equal(p.cache,'reload');stored.set(p.url,'asset:./'+p.url.slice(scope.length));}),match:async req=>stored.get(typeof req==='string'?req:req.url)};
+ const context={URL,Request,Set,Promise,self:{registration:{scope},location:{origin:'https://example.test'},clients:{claim:()=>{claimed=true}},addEventListener:(k,h)=>handlers[k]=h},caches:{open:async()=>cache,keys:async()=>['margin-scope:https://example.test/margin/:v9','margin-scope:https://example.test/other/:v9','margin-v9','other-cache'],delete:async k=>requests.push(k)},fetch:async r=>{requests.push(r.url);return 'network'}};
  vm.runInNewContext(read('public/sw.js'),context);
  return {handlers,stored,requests,scope,claimed:()=>claimed};
 }
@@ -54,4 +54,14 @@ test('experimental external AI is explicitly disabled unless opted in by server 
 test('Next assistant route imports the compiled ESM module with resolvable JS dependencies',()=>{
  assert.match(read('app/api/assistant/route.ts'),/public\/modules\/assistant\.js/);
  assert(existsSync(new URL('../public/modules/engine.js',import.meta.url)));
+});
+
+
+test('Vercel uses locked dependencies and the tested Next.js build',()=>{
+ const config=JSON.parse(read('vercel.json'));const pkg=JSON.parse(read('package.json'));const lock=JSON.parse(read('package-lock.json'));
+ assert.equal(config.framework,'nextjs');assert.equal(config.installCommand,'npm ci --no-audit --no-fund');assert.equal(config.buildCommand,'npm run build');assert.equal(pkg.engines.node,'22.x');assert.equal(lock.packages[''].engines.node,'22.x');
+});
+
+test('offline updates ask users to reopen all tabs rather than force activation mid-session',()=>{
+ assert.match(read('public/boot.js'),/registration\.waiting/);assert.match(read('public/boot.js'),/Close all Margin tabs/);assert.doesNotMatch(read('public/sw.js'),/skipWaiting\s*\(/);
 });

@@ -21,12 +21,13 @@ Rehearse the script against the actual screen recording; do not claim measured s
 
 ## Release gate
 
-- [x] Financial engine and assistant regression suite (93 passing offline tests; fast-check suite still requires installation).
+- [x] Financial engine and assistant regression suite (94 passing regression tests and six actual fast-check property tests in CI).
 - [x] Static assets served at root and nested paths.
 - [x] Standalone Chromium candidate and recovery workflows.
-- [ ] Full repository on GitHub; check branch contents and commit.
-- [ ] Install dependencies and create/commit a reproducible lockfile; verify Next.js production build and audit dependencies.
-- [ ] Hosted static and built Next.js browser smoke suites: encrypted backup round trip, persistence after reload, cross-tab conflict rejection, backup import/export, service worker offline reload and mobile workflow.
+- [x] Full repository on GitHub; source tree verified.
+- [x] Install dependencies, commit the reproducible lockfile and verify Next.js production build.
+- [ ] Review dependency security audit findings before production use.
+- [x] CI static and built Next.js browser smoke suites: encrypted backup round trip, persistence after reload, cross-tab conflict rejection, backup import/export, service worker offline reload and mobile workflow.
 - [ ] Validate privacy copy, keyboard navigation, contrast and screen-reader flow on deployed application; do not claim full accessibility conformance.
 - [ ] Observe at least five real target users completing onboarding, one daily close and one decision check; record friction and fix critical issues.
 - [ ] Deploy on Vercel with external AI disabled by default. Verify homepage, sample workspace, clean real-business setup and no production secrets in browser assets.
@@ -34,4 +35,4 @@ Rehearse the script against the actual screen recording; do not claim measured s
 
 ## Known differences from planned architecture
 
-Native CSS and browser DOM UI instead of Tailwind/shadcn; direct IndexedDB instead of Dexie; Node built-in tests instead of Vitest. These choices preserve a dependency-free application and should be reviewed rather than silently replaced before judging. Standalone preview uses the real UI and engine with a session-only adapter; production storage and offline operation are not proven by that test. Do not use the public preview for real business data.
+Native CSS and browser DOM UI instead of Tailwind/shadcn; direct IndexedDB instead of Dexie; Node built-in tests instead of Vitest. These choices preserve a dependency-free application and should be reviewed rather than silently replaced before judging. Standalone preview uses the real UI and engine with a session-only adapter; production storage and offline operation passed separate CI browser checks, but have not yet been tested on Vercel. Do not use the public preview for real business data.

@@ -6,9 +6,19 @@ mount(root);
 if ('serviceWorker' in navigator && window.isSecureContext) {
   const ready = async () => {
     try {
-      await navigator.serviceWorker.register('./sw.js');
+      const registration = await navigator.serviceWorker.register('./sw.js');
+      const updateMessage = () => show('Margin update ready. Close all Margin tabs and reopen to use the new version.');
+      const watch = worker => {
+        if (!worker) return;
+        worker.addEventListener('statechange', () => {
+          if (worker.state === 'installed' && navigator.serviceWorker.controller) updateMessage();
+        });
+      };
+      registration.addEventListener('updatefound', () => watch(registration.installing));
+      watch(registration.installing);
       await navigator.serviceWorker.ready;
-      show(navigator.serviceWorker.controller ? 'Offline application ready' : 'Offline application installed; reload once to enable');
+      if (registration.waiting && navigator.serviceWorker.controller) updateMessage();
+      else show(navigator.serviceWorker.controller ? 'Offline application ready' : 'Offline application installed; reload once to enable');
     } catch {
       show('Offline application unavailable. Keep a backup of your records.');
     }

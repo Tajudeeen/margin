@@ -23,13 +23,13 @@ This command requires `tsc` on PATH. Open the generated HTML in a browser. The s
 ## Next.js and Vercel
 
 ```bash
-npm install
+npm ci
 npm test
 npm run build
 npm run dev
 ```
 
-Node 22 is recommended. Next.js redirects its homepage to the same canonical PWA shell (`/index.html`). To deploy on Vercel, import this Git repository after the source has been pushed, select Next.js, and use the default `npm run build`. No environment variables are needed for manual workflows and the local assistant. A static host may instead publish `public/` after `npm run preview:compile`; it has no external AI API. A manual GitHub Pages workflow is included as an alternative. Do not configure Vercel until the production build passes.
+Node 22 is recommended. Next.js redirects its homepage to the same canonical PWA shell (`/index.html`). To deploy on Vercel, import `Tajudeeen/margin` from GitHub, select the `main` production branch and name the project `margin`. The committed `vercel.json` uses Next.js, `npm ci` and `npm run build`. Request `margin.vercel.app` in Project Settings > Domains; the alias is subject to availability. No environment variables are needed for manual workflows and the local assistant. A static host may instead publish `public/` after `npm run preview:compile`; it has no external AI API. A manual GitHub Pages workflow is included as an alternative. The production build and browser smoke gates passed in GitHub Actions run [48814392111](https://github.com/Tajudeeen/margin/actions/runs/48814392111). Deployment itself requires an authorized Vercel account.
 
 ## Features
 
@@ -64,7 +64,7 @@ python tests/browser_smoke.py
 python tests/production_smoke.py
 ```
 
-At v0.13, 93 dependency-free tests pass, including six shared invariant checks with 500 generated vectors each (3,000 cases). `fast-check` 4.11.0 is pinned as a development dependency and `npm test` requires its six shrinking property tests; CI already runs `npm test`. The same predicates can be executed offline using `npm run test:offline`, without silently substituting that result for a fast-check pass. The actual fast-check run is blocked here by npm DNS failure. Static asset serving and standalone Chromium candidate/recovery workflows pass. Full Next.js compilation remains blocked here by unavailable dependencies; Chromium navigation to HTTP(S) URLs is blocked by administrator policy. Hosted IndexedDB persistence, cross-tab and service-worker workflows still require end-to-end verification. CI must pass before public release. After dependency installation, commit the generated lockfile and use `npm ci` for reproducible installation.
+GitHub Actions run [48814392111](https://github.com/Tajudeeen/margin/actions/runs/48814392111) passed 94 regression tests, six actual fast-check properties, the Next.js production build, static asset tests, and Chromium acceptance suites against both the static and built Next.js application. The browser checks include persistence after reload, cross-tab conflict rejection, encrypted backup restoration, offline reload and mobile onboarding. The dependency lockfile is committed; use `npm ci`. These results apply to the tested commit; verify subsequent changes and the final Vercel URL separately. External AI provider connectivity and real-user validation remain unverified.
 
 ## Privacy, scope and limitations
 

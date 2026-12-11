@@ -30,7 +30,7 @@ with tempfile.TemporaryDirectory() as tmp:
                     body,mime=get(prefix+asset);assert body,asset
                     if asset.endswith('.js'): assert mime in ('text/javascript','application/javascript'),(asset,mime)
                 manifest=json.loads(get(prefix+'manifest.webmanifest')[0]);assert manifest['start_url']=='./index.html'
-                assert b'MARGIN_AI_API_KEY' not in get(prefix+'modules/ui.js')[0]
+                assert b'MARGIN_AI_API_KEY' not in get(prefix+'modules/ui.js')[0] and b'GROQ_API_KEY' not in get(prefix+'modules/ui.js')[0]
                 print('PASS: static application assets and MIME types at',prefix)
         finally:
             server.shutdown();thread.join()

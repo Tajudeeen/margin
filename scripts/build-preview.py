@@ -1,7 +1,7 @@
 """Bundle the real application for a local, session-only, no-network demo.
 The production app still uses IndexedDB and its service worker. No private records should be entered here.
 """
-import pathlib, subprocess, tempfile, sys, os, shutil
+import pathlib, subprocess, tempfile, sys, os, shutil, base64
 root=pathlib.Path(__file__).resolve().parents[1]
 output=pathlib.Path(sys.argv[1]) if len(sys.argv)>1 else root/'margin-preview.html'
 local_tsc=root/'node_modules'/'.bin'/('tsc.cmd' if os.name=='nt' else 'tsc')
@@ -13,6 +13,8 @@ with tempfile.TemporaryDirectory() as tmp:
     for name in ['engine','assistant','reports','backup','ui']:
         code=(pathlib.Path(tmp)/(name+'.js')).read_text()
         if name=='ui':
+            mark='data:image/svg+xml;base64,'+base64.b64encode((root/'public/icon.svg').read_bytes()).decode('ascii')
+            code=code.replace('src="./icon.svg"','src="'+mark+'"')
             code=code.replace("if (remote) {", "if (remote) { throw Error('External AI is disabled in the standalone preview.');")
             code=code.replace('Stored on this device','Session-only preview').replace('Records stay in this browser. Export a backup regularly.','Preview records reset when reopened. Export a backup if needed.').replace('Local workspace','Session-only preview')
             code=code.replace('crypto.randomUUID()',"(crypto.randomUUID ? crypto.randomUUID() : Array.from(crypto.getRandomValues(new Uint8Array(16)), n=>n.toString(16).padStart(2,'0')).join(''))")

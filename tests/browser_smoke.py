@@ -34,6 +34,13 @@ try:
         expect(page.get_by_role('heading', name='Know before you spend.')).to_be_visible()
         page.get_by_role('button', name='Explore sample business').click()
         expect(page.locator('.balance')).to_contain_text('260,000')
+        expect(page.locator('.sidebar .brand-mark')).to_be_visible()
+        expect(page.locator('.launch-screen')).to_have_count(0)
+        expect(page.locator('.product-footer')).to_be_visible()
+        page.locator('.product-footer [data-tab=records]').click()
+        expect(page.get_by_role('heading',name='Close the day')).to_be_visible()
+        page.locator('.product-footer [data-tab=home]').click()
+        expect(page.locator('.balance')).to_contain_text('260,000')
         def nav(name):
             page.locator(f'.sidebar [data-tab={name}]').click()
         nav('records')

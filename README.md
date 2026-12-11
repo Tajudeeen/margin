@@ -4,6 +4,8 @@
 
 ## Try it
 
+**Live application:** [exploremargin.vercel.app](https://exploremargin.vercel.app).
+
 The compiled web application is included. With Python installed, start the dependency-free version:
 
 ```bash
@@ -29,7 +31,7 @@ npm run build
 npm run dev
 ```
 
-Node 22 is recommended. Next.js redirects its homepage to the same canonical PWA shell (`/index.html`). To deploy on Vercel, import `Tajudeeen/margin` from GitHub, select the `main` production branch and name the project `margin`. The committed `vercel.json` uses Next.js, `npm ci` and `npm run build`. Request `margin.vercel.app` in Project Settings > Domains; the alias is subject to availability. No environment variables are needed for manual workflows and the local assistant. A static host may instead publish `public/` after `npm run preview:compile`; it has no external AI API. A manual GitHub Pages workflow is included as an alternative. The production build and browser smoke gates passed in GitHub Actions run [48814392111](https://github.com/Tajudeeen/margin/actions/runs/48814392111). Deployment itself requires an authorized Vercel account.
+Node 22 is recommended. Next.js redirects its homepage to the same canonical PWA shell (`/index.html`). To deploy on Vercel, import `Tajudeeen/margin` from GitHub, select the `main` production branch and name the project `margin`. The committed `vercel.json` uses Next.js, `npm ci` and `npm run build`. The designated production URL is `https://exploremargin.vercel.app`. No environment variables are needed for manual workflows and the local assistant. A static host may instead publish `public/` after `npm run preview:compile`; it has no external AI API. A manual GitHub Pages workflow is included as an alternative. The production build and browser smoke gates passed in GitHub Actions run [48814392111](https://github.com/Tajudeeen/margin/actions/runs/48814392111). Deployment itself requires an authorized Vercel account.
 
 ## Features
 
@@ -74,4 +76,4 @@ No custody, transfers, real deposits, bank connectivity, cloud sync or guarantee
 
 ## Submission preparation
 
-See [demo walkthrough and release checklist](docs/release-candidate.md), [design notes](docs/design.md) and the version history in Git. Credit open-source dependencies and AI coding assistance in the hackathon write-up. The code must be public and the demo posted on X with `#zurahack` and `@zura_hack` (two minutes maximum) before December 20, 2026, 11:59 PM WAT. No submission or Vercel deployment has been made by this release.
+See [demo walkthrough and release checklist](docs/release-candidate.md), [design notes](docs/design.md) and the version history in Git. Credit open-source dependencies and AI coding assistance in the hackathon write-up. The code must be public and the demo posted on X with `#zurahack` and `@zura_hack` (two minutes maximum) before December 20, 2026, 11:59 PM WAT. The designated Vercel deployment is `https://exploremargin.vercel.app`. Verify the deployed revision and production configuration independently; hackathon submission is not confirmed.

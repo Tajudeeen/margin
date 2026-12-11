@@ -65,3 +65,9 @@ test('Vercel uses locked dependencies and the tested Next.js build',()=>{
 test('offline updates ask users to reopen all tabs rather than force activation mid-session',()=>{
  assert.match(read('public/boot.js'),/registration\.waiting/);assert.match(read('public/boot.js'),/Close all Margin tabs/);assert.doesNotMatch(read('public/sw.js'),/skipWaiting\s*\(/);
 });
+
+
+test('brand mark, launch screen and footer ship in the real shell and preview',()=>{
+ const ui=read('src/ui.ts'),html=read('public/index.html'),icon=read('public/icon.svg');
+ assert.match(icon,/viewBox="0 0 192 192"/);assert.match(html,/class="launch-screen"/);assert.match(ui,/class="launch-screen"/);assert.match(ui,/class="product-footer"/);assert.match(ui,/aria-label="Product shortcuts"/);assert.match(ui,/github.com\/Tajudeeen\/margin\/issues/);assert.match(read('scripts/build-preview.py'),/data:image\/svg\+xml;base64,/);assert.match(read('README.md'),/https:\/\/exploremargin\.vercel\.app/);
+});

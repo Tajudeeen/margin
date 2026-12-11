@@ -1,0 +1,3 @@
+# Visual direction
+
+The provided three references inform the design, not the functionality or brand. The first contributes layered purple/amber gradients, translucent balance cards, lime accent and rounded controls. The second informs the desktop overview: an anchored navigation rail, light canvas, clear metrics and chart panels. The third informs dark navigation, charcoal surfaces, strong balance hierarchy and restrained warm accents. The result is a light workspace with a dark navigation rail and gradient balance hero, adapted for mobile with bottom navigation. No crypto wallet controls, credit cards or unsupported payment actions are copied. The contrast and usability need actual browser and user validation before release.

@@ -1,0 +1,51 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import {readFileSync,existsSync} from 'node:fs';
+import vm from 'node:vm';
+const read=p=>readFileSync(new URL('../'+p,import.meta.url),'utf8');
+function worker(){
+ const handlers={};const stored=new Map();const requests=[];let claimed=false;
+ const scope='https://example.test/margin/';
+ const cache={addAll:async paths=>paths.forEach(p=>stored.set(new URL(p,scope).href,'asset:'+p)),match:async req=>stored.get(typeof req==='string'?req:req.url)};
+ const context={URL,Set,Promise,self:{registration:{scope},location:{origin:'https://example.test'},clients:{claim:()=>{claimed=true}},addEventListener:(k,h)=>handlers[k]=h},caches:{open:async()=>cache,keys:async()=>['margin-scope:https://example.test/margin/:v9','margin-scope:https://example.test/other/:v9','margin-v9','other-cache'],delete:async k=>requests.push(k)},fetch:async r=>{requests.push(r.url);return 'network'}};
+ vm.runInNewContext(read('public/sw.js'),context);
+ return {handlers,stored,requests,scope,claimed:()=>claimed};
+}
+test('canonical shell starts via external module and Next redirects to it',()=>{
+ assert.match(read('app/page.tsx'),/redirect\('\/index\.html'\)/);
+ assert.match(read('public/index.html'),/src="\.\/boot\.js"/);
+ assert.match(read('public/boot.js'),/mount\(root\)/);
+ assert.match(read('public/boot.js'),/register\('\.\/sw\.js'\)/);
+});
+test('service worker caches complete application shell and module imports',async()=>{
+ const w=worker();let done;w.handlers.install({waitUntil:p=>done=p});await done;
+ for(const [url] of w.stored){const path=url.slice(w.scope.length);assert(existsSync(new URL('../public/'+path,import.meta.url)),path);if(path.endsWith('.js'))for(const m of read('public/'+path).matchAll(/from ['"](\.\/[^'"]+)['"]/g))assert(w.stored.has(new URL(m[1],url).href),m[1]);}
+ for(const path of ['index.html','boot.js','style.css','manifest.webmanifest','icon.svg'])assert(w.stored.has(w.scope+path));
+ const manifest=JSON.parse(read('public/manifest.webmanifest'));assert(w.stored.has(new URL(manifest.start_url,w.scope).href));
+});
+test('offline root launch and direct shell use cached assets; API requests bypass cache',async()=>{
+ const w=worker();let done;w.handlers.install({waitUntil:p=>done=p});await done;
+ let response;const simulate=req=>{response=undefined;w.handlers.fetch({request:req,respondWith:p=>response=p});return response;};
+ assert.equal(await simulate({url:w.scope,method:'GET',mode:'navigate'}),'asset:./index.html');
+ assert.equal(await simulate({url:w.scope+'index.html',method:'GET',mode:'navigate'}),'asset:./index.html');
+ assert.equal(simulate({url:'https://example.test/api/assistant',method:'POST'}),undefined);
+ assert.equal(simulate({url:'https://example.test/api/assistant',method:'GET'}),undefined);
+});
+test('worker activation removes only obsolete Margin caches',async()=>{
+ const w=worker();let done;w.handlers.activate({waitUntil:p=>done=p});await done;
+ assert.deepEqual(w.requests,['margin-scope:https://example.test/margin/:v9']);assert(w.claimed());
+});
+test('static shell restricts scripts, network connections and form submission to the intended application',()=>{
+ const html=read('public/index.html');assert.match(html,/http-equiv="Content-Security-Policy"/);assert.match(html,/default-src 'none'/);assert.match(html,/script-src 'self';/);assert.match(html,/connect-src 'self';/);assert.match(html,/form-action 'none'/);assert.match(html,/name="referrer" content="no-referrer"/);
+});
+test('Next hosting adds security headers and revalidates the service worker',async()=>{
+ const {default:config}=await import('../next.config.mjs');const headers=await config.headers();const common=headers.find(x=>x.source==='/:path*').headers;assert(common.some(h=>h.key==='X-Content-Type-Options'&&h.value==='nosniff'));assert(common.some(h=>h.key==='X-Frame-Options'&&h.value==='DENY'));assert(headers.find(x=>x.source==='/sw.js').headers.some(h=>h.key==='Cache-Control'&&h.value.includes('no-cache')));
+});
+
+test('experimental external AI is explicitly disabled unless opted in by server operator',()=>{
+ const route=read('app/api/assistant/route.ts');
+ assert(route.indexOf("MARGIN_AI_ENABLE_RESTRICTED_TESTING!=='true'")>=0);
+ assert(route.indexOf("MARGIN_AI_ENABLE_RESTRICTED_TESTING!=='true'")<route.indexOf('await fetch(target'));
+ assert.match(read('.env.example'),/^MARGIN_AI_ENABLE_RESTRICTED_TESTING=false$/m);
+ assert.match(route,/providerSize>65536/);
+});

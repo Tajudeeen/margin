@@ -1,0 +1,143 @@
+"""Exercise the actual static application with Chromium (not a mocked DOM)."""
+import os
+import subprocess
+import sys
+import tempfile
+import time
+from pathlib import Path
+from urllib.request import urlopen
+from playwright.sync_api import sync_playwright, expect
+
+ROOT = Path(__file__).resolve().parents[1]
+PORT = 8766
+URL = os.environ.get('MARGIN_TEST_URL', f'http://127.0.0.1:{PORT}/index.html')
+server = None if os.environ.get('MARGIN_TEST_URL') else subprocess.Popen([sys.executable, '-m', 'http.server', str(PORT), '--bind', '127.0.0.1', '--directory', str(ROOT/'public')], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+try:
+    for _ in range(50):
+        try:
+            with urlopen(URL, timeout=1) as r:
+                if r.status == 200: break
+        except OSError:
+            time.sleep(.1)
+    else: raise RuntimeError('Preview server failed to start')
+    with sync_playwright() as p:
+        opts = {'headless': True}
+        if os.getenv('MARGIN_CHROMIUM_PATH'):
+            opts['executable_path'] = os.environ['MARGIN_CHROMIUM_PATH']
+        browser = p.chromium.launch(**opts)
+        context = browser.new_context(viewport={'width': 1440, 'height': 900}, accept_downloads=True)
+        page = context.new_page()
+        errors = []
+        page.on('pageerror', lambda e: errors.append(str(e)))
+        page.set_default_timeout(8000)
+        page.goto(URL, timeout=10000)
+        expect(page.get_by_role('heading', name='Know before you spend.')).to_be_visible()
+        page.get_by_role('button', name='Explore sample business').click()
+        expect(page.locator('.balance')).to_contain_text('260,000')
+        def nav(name):
+            page.locator(f'.sidebar [data-tab={name}]').click()
+        nav('records')
+        page.locator('#record [name=amount]').fill('1234')
+        page.locator('#record [name=cost]').fill('500')
+        page.locator('#record [name=note]').fill('Browser test sale')
+        page.locator('#record button[type=submit]').click()
+        expect(page.get_by_text('Browser test sale', exact=True)).to_be_visible()
+        page.locator('#record-filter [name=query]').fill('Browser test sale')
+        page.get_by_role('button', name='Apply filters').click()
+        expect(page.locator('.transaction .amount-in').filter(has_text='1,234')).to_be_visible()
+        expect(page.get_by_text('Weekend sales', exact=True)).to_have_count(0)
+        page.locator('[data-clear-filter]').click()
+        expect(page.get_by_text('Weekend sales', exact=True)).to_be_visible()
+        page.reload()
+        expect(page.locator('.balance')).to_contain_text('261,234')
+        # Same-context tab shares IndexedDB. Save in the first tab, then reject stale save in the second.
+        stale = context.new_page()
+        stale.goto(URL)
+        expect(stale.locator('.balance')).to_contain_text('261,234')
+        nav('reserves')
+        page.locator('#reserve [name=reserve]').fill('81000')
+        page.locator('#reserve button').click()
+        expect(page.locator('.reservehero .balance')).to_contain_text('81,000')
+        stale.locator('.sidebar [data-tab=reserves]').click()
+        stale.locator('#reserve [name=reserve]').fill('82000')
+        stale.locator('#reserve button').click()
+        expect(stale.get_by_role('alert')).to_contain_text('changed in another tab')
+        stale.reload()
+        stale.locator('.sidebar [data-tab=reserves]').click()
+        expect(stale.locator('.reservehero .balance')).to_contain_text('81,000')
+        stale.close()
+        nav('decisions')
+        page.locator('#simulation [name=purchase]').fill('200000')
+        page.get_by_role('button', name='Run simulation').click()
+        expect(page.locator('.decision-result')).to_contain_text('Would breach')
+        nav('reserves')
+        page.locator('#goal-create [name=name]').fill('Expansion')
+        page.locator('#goal-create [name=target]').fill('50000')
+        page.get_by_role('button', name='Create goal').click()
+        expect(page.get_by_role('heading', name='Expansion')).to_be_visible()
+        page.locator('.goal-card form').first.locator('[name=amount]').fill('1000')
+        page.get_by_role('button', name='Earmark surplus').click()
+        expect(page.locator('.goal-card .big')).to_contain_text('1,000')
+        nav('settings')
+        with page.expect_download() as d:
+            page.get_by_role('button', name='Export JSON backup').click()
+        with tempfile.TemporaryDirectory() as tmp:
+            backup = Path(tmp)/'margin.json'
+            d.value.save_as(backup)
+            assert backup.stat().st_size > 0
+            page.locator('#restore').set_input_files(str(backup))
+            expect(page.get_by_role('heading', name='Review your backup')).to_be_visible()
+            page.get_by_role('button', name='Cancel restore').click()
+            expect(page.locator('#restore')).to_be_visible()
+            page.locator('#restore').set_input_files(str(backup))
+            expect(page.get_by_role('heading', name='Review your backup')).to_be_visible()
+            page.get_by_role('button', name='Restore this backup').click()
+            expect(page.locator('.balance')).to_contain_text('261,234')
+            expect(page.get_by_role('alert')).to_have_count(0)
+        # Exercise actual browser Web Crypto, not only the Node unit tests.
+        nav('settings')
+        passphrase='test-only backup passphrase 2026'
+        page.locator('#encrypted-export [name=password]').fill(passphrase)
+        with page.expect_download() as event:
+            page.get_by_role('button', name='Export encrypted backup').click()
+        with tempfile.TemporaryDirectory() as tmp:
+            encrypted=Path(tmp)/'encrypted.json';event.value.save_as(encrypted)
+            payload=encrypted.read_text();assert 'margin-encrypted-v1' in payload and 'Ada' not in payload and 'openingCash' not in payload
+            page.locator('#restore-password').fill('wrong password for tests')
+            page.locator('#restore').set_input_files(str(encrypted))
+            expect(page.get_by_role('alert')).to_contain_text('Incorrect backup passphrase or damaged')
+            page.locator('#restore-password').fill(passphrase)
+            page.locator('#restore').set_input_files(str(encrypted))
+            expect(page.get_by_role('heading',name='Review your backup')).to_be_visible()
+            page.get_by_role('button',name='Restore this backup').click()
+            expect(page.locator('.balance')).to_contain_text('261,234')
+        page.evaluate('navigator.serviceWorker.ready')
+        expect(page.locator('#offline-status')).to_contain_text('Offline application ready')
+        context.set_offline(True)
+        page.reload()
+        expect(page.locator('.balance')).to_contain_text('261,234')
+        page.goto(URL.removesuffix('index.html'))
+        expect(page.locator('.balance')).to_contain_text('261,234')
+        context.set_offline(False)
+        mobile = browser.new_context(viewport={'width': 360, 'height': 800}, is_mobile=True, has_touch=True)
+        m = mobile.new_page()
+        m.goto(URL)
+        expect(m.get_by_role('heading', name='Know before you spend.')).to_be_visible()
+        m.get_by_role('button', name='Start my business').click()
+        m.locator('#setup [name=name]').fill('Test kiosk')
+        m.locator('#setup [name=cash]').fill('10000')
+        m.locator('#setup [name=bank]').fill('20000')
+        m.locator('#setup [name=reserve]').fill('5000')
+        m.get_by_role('button', name='Create business').click()
+        expect(m.get_by_role('heading', name='Close the day')).to_be_visible()
+        m.locator('.mobile-nav [data-tab=home]').click()
+        expect(m.locator('.balance')).to_contain_text('30,000')
+        expect(m.locator('.hero')).to_contain_text('Incomplete data')
+        assert m.evaluate('document.documentElement.scrollWidth <= innerWidth'), 'Mobile viewport overflow'
+        assert not errors, errors
+        browser.close()
+        print('PASS: setup, sample, recording, persistence, cross-tab conflict, simulation, savings, plaintext and encrypted backup, offline reload and mobile overflow')
+finally:
+    if server is not None:
+        server.terminate()
+        server.wait(timeout=5)

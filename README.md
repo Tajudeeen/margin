@@ -1,5 +1,75 @@
-# Margin
+# Margin · v0.13 release candidate
 
-Financial decision intelligence for small businesses. Margin helps owners understand cash runway, restocking affordability, profit, protected reserves and financial stress scenarios.
+**Know before you spend.** Margin is a local-first financial decision tool for microbusinesses. Built from scratch for Zura Hack: Beta Edition (fintech and payments). It helps an owner understand cash runway, profit, restocking affordability, protected savings and downside scenarios. It is a planning prototype, not a bank, investment platform or guarantee of financial safety.
 
-This initial commit establishes the repository; the complete application source has not yet been uploaded.
+## Try it
+
+The compiled web application is included. With Python installed, start the dependency-free version:
+
+```bash
+python -m http.server 8080 --directory public
+```
+
+Open `http://localhost:8080/index.html` in a current browser. Choose **Explore sample business** for an illustrative workspace or **Start my business** to enter your own records. Python is only serving static files; no financial data is sent to a backend. HTTPS or localhost is required for the service worker. Back up your records regularly.
+
+For a temporary, standalone demo (sample data only; resets on reopening):
+
+```bash
+python scripts/build-preview.py margin-preview.html
+```
+
+This command requires `tsc` on PATH. Open the generated HTML in a browser. The standalone version uses an in-memory storage adapter and disables external AI, but runs the real compiled UI and financial calculations.
+
+## Next.js and Vercel
+
+```bash
+npm install
+npm test
+npm run build
+npm run dev
+```
+
+Node 22 is recommended. Next.js redirects its homepage to the same canonical PWA shell (`/index.html`). To deploy on Vercel, import this Git repository after the source has been pushed, select Next.js, and use the default `npm run build`. No environment variables are needed for manual workflows and the local assistant. A static host may instead publish `public/` after `npm run preview:compile`; it has no external AI API. A manual GitHub Pages workflow is included as an alternative. Do not configure Vercel until the production build passes.
+
+## Features
+
+- Overview: actual recorded cash, seven-day recorded profit, cash runway, protected reserve, modeled surplus, commitments, 7-, 30- and 90-day charts and quick-entry shortcuts.
+- Records: individual entries or daily summaries, debt settlements linked to the original records, scheduled payments, corrections, search, date-range reports and CSV export.
+- Decisions: test extra stock purchases or owner withdrawals against expected cash flow and customizable downside assumptions. No real payment occurs.
+- Reserves: define minimum emergency liquidity, create virtual savings goals, earmark or release funds, and estimate time to target using fixed contributions.
+- Assistant: constrained English and Nigerian Pidgin transaction parsing with explicit confirmation; supported plain-language questions route to the same deterministic engine. Unknown questions are not guessed. Manual workflows never depend on AI.
+- Settings: edit assumptions, confirm known commitments, reconcile actual balance, export backups and review a restore before replacing the workspace. Restored real-business data requires new balance and commitments checks.
+
+## Financial model
+
+All amounts use integer kobo (NGN). Recorded operating profit = recorded revenue minus known cost of goods sold and operating expenses, before interest and tax. Credit sales increase revenue but not cash; inventory purchases are not automatically the cost of goods sold. Loans are financing, not sales. Owner withdrawals are cash outflows, not operating expenses. Unknown sale costs prevent an exact profit calculation. Missing or unrecorded activity can make all figures incomplete.
+
+The 90-day view is exploratory; the reserve and savings allocation policy still uses 30 days. Longer forecasts assume unchanged daily activity and known commitments, so uncertainty increases with horizon. Forecasts use user-reviewed daily cash receipts, stock purchases, expenses and scheduled obligations. Payments are modeled before receipts; day zero covers remaining commitments today. The default conservative scenario reduces receipts by 20% and raises daily stock costs by 15%. Surplus is the minimum projected headroom above the reserve in both expected and default stress cases after excluding virtual goal earmarks. Missing data, stale real-business balance confirmations, unreviewed commitments or overdue obligations can block spending estimates. The forecast is a scenario, not a prediction or guarantee. Loans require manual repayment scheduling. Forecast assumptions are not statistically backtested.
+
+## Optional AI (restricted testers only)
+
+Copy `.env.example` to `.env.local`. Set `MARGIN_AI_ENABLE_RESTRICTED_TESTING=true` only for a private tester deployment. Set the HTTPS chat-completions endpoint, provider API key, model and a random access token of at least 24 characters. On the Assistant screen, opt in before sending the entered text to the provider and review the structured draft before saving. No ledger is sent to the provider. The shared access token and in-memory rate limiting are not production authentication. Leave external AI disabled for public deployments until proper authentication and distributed rate limiting are added. Provider integration has not been verified live.
+
+## Verification
+
+```bash
+npm test
+python tests/static_smoke.py
+pip install playwright==1.56.0
+python -m playwright install chromium
+python tests/preview_candidate.py
+python tests/preview_recovery.py
+python tests/browser_smoke.py
+# After a successful npm run build:
+python tests/production_smoke.py
+```
+
+At v0.13, 93 dependency-free tests pass, including six shared invariant checks with 500 generated vectors each (3,000 cases). `fast-check` 4.11.0 is pinned as a development dependency and `npm test` requires its six shrinking property tests; CI already runs `npm test`. The same predicates can be executed offline using `npm run test:offline`, without silently substituting that result for a fast-check pass. The actual fast-check run is blocked here by npm DNS failure. Static asset serving and standalone Chromium candidate/recovery workflows pass. Full Next.js compilation remains blocked here by unavailable dependencies; Chromium navigation to HTTP(S) URLs is blocked by administrator policy. Hosted IndexedDB persistence, cross-tab and service-worker workflows still require end-to-end verification. CI must pass before public release. After dependency installation, commit the generated lockfile and use `npm ci` for reproducible installation.
+
+## Privacy, scope and limitations
+
+No custody, transfers, real deposits, bank connectivity, cloud sync or guaranteed investment returns. Records are stored in the browser, not encrypted at rest by Margin. Plain JSON backups contain private information in plain text. Optional passphrase-protected backups use browser Web Crypto (AES-256-GCM with PBKDF2-SHA-256, 600,000 iterations, fresh salt and nonce); restore requires the original passphrase. This does not encrypt the IndexedDB workspace. The standalone demo is temporary and should never contain real financial information. Scope is deliberately narrow: NGN only, no inventory valuation, manual generic commitment payments and no automated lending. Uses native CSS, direct IndexedDB and TypeScript rather than the originally proposed Tailwind/shadcn/Dexie stack. Real-user validation is still pending.
+
+## Submission preparation
+
+See [demo walkthrough and release checklist](docs/release-candidate.md), [design notes](docs/design.md) and the version history in Git. Credit open-source dependencies and AI coding assistance in the hackathon write-up. The code must be public and the demo posted on X with `#zurahack` and `@zura_hack` (two minutes maximum) before December 20, 2026, 11:59 PM WAT. No submission or Vercel deployment has been made by this release.

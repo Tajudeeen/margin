@@ -1,0 +1,31 @@
+{
+  "name": "margin",
+  "version": "0.13.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "dev": "next dev",
+    "build": "npm run preview:compile && next build",
+    "start": "next start",
+    "preview:compile": "tsc -p tsconfig.preview.json",
+    "test": "npm run test:offline && npm run test:properties",
+    "preview": "python3 -m http.server 8080 --directory public",
+    "preview:standalone": "python3 scripts/build-preview.py",
+    "test:release": "node --test tests/release.test.mjs",
+    "test:offline": "npm run preview:compile && node --test tests/*.test.mjs",
+    "test:properties": "node --test tests/properties.fast-check.mjs",
+    "test:production": "python3 tests/production_smoke.py"
+  },
+  "dependencies": {
+    "next": "^16.0.0",
+    "react": "^19.2.0",
+    "react-dom": "^19.2.0"
+  },
+  "devDependencies": {
+    "typescript": "^5.9.0",
+    "@types/react": "^19.0.0",
+    "@types/react-dom": "^19.0.0",
+    "@types/node": "^22.0.0",
+    "fast-check": "4.11.0"
+  }
+}

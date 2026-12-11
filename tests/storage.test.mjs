@@ -1,0 +1,10 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import {assertCurrent, WorkspaceConflict} from '../public/modules/storage.js';
+import {sample,empty,decision,readiness,reconcile,cash} from '../public/modules/engine.js';
+test('first write accepts missing storage only',()=>{assert.doesNotThrow(()=>assertCurrent(undefined,null));assert.throws(()=>assertCurrent(sample(),null),WorkspaceConflict)});
+test('a matching stored snapshot permits save',()=>{const s=sample();assert.doesNotThrow(()=>assertCurrent(structuredClone(s),s))});
+test('newer business data rejects a stale tab snapshot',()=>{const s=sample(),newer=structuredClone(s);newer.business.reserve++;assert.throws(()=>assertCurrent(newer,s),WorkspaceConflict)});
+test('corrupted stored state cannot be overwritten even when expected is null',()=>{assert.throws(()=>assertCurrent({version:1},null),/Invalid business backup/);assert.throws(()=>assertCurrent(null,null),/Invalid business backup/)});
+test('deleted storage cannot be silently restored by a stale tab',()=>{assert.throws(()=>assertCurrent(undefined,sample()),WorkspaceConflict)});
+test('legacy real workspace with missing balance confirmation fails closed',()=>{const s=sample();s.demo=false;assert(readiness(s).some(x=>x.code==='unconfirmed_balance'));assert.equal(decision(s),null);assert(decision(reconcile(s,cash(s),'balance-check','Counted cash')))});

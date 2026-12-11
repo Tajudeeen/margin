@@ -1,0 +1,576 @@
+
+> margin@0.13.0 test:offline
+> npm run preview:compile && node --test tests/*.test.mjs
+
+
+> margin@0.13.0 preview:compile
+> tsc -p tsconfig.preview.json
+
+TAP version 13
+# Subtest: explicit English and Pidgin clauses produce exact kobo and cash delta
+ok 1 - explicit English and Pidgin clauses produce exact kobo and cash delta
+  ---
+  duration_ms: 5.146926
+  type: 'test'
+  ...
+# Subtest: currency and fractional shorthand use exact arithmetic
+ok 2 - currency and fractional shorthand use exact arithmetic
+  ---
+  duration_ms: 0.641044
+  type: 'test'
+  ...
+# Subtest: unqualified sales cannot be automatically classified as received cash
+ok 3 - unqualified sales cannot be automatically classified as received cash
+  ---
+  duration_ms: 0.565871
+  type: 'test'
+  ...
+# Subtest: explicit credit sale remains separate from cash
+ok 4 - explicit credit sale remains separate from cash
+  ---
+  duration_ms: 1.304834
+  type: 'test'
+  ...
+# Subtest: unrecognized, hypothetical, negative or repayment clauses block entire draft
+ok 5 - unrecognized, hypothetical, negative or repayment clauses block entire draft
+  ---
+  duration_ms: 1.478255
+  type: 'test'
+  ...
+# Subtest: validation rejects unsupported kind, malformed amounts, costs, and response fields
+ok 6 - validation rejects unsupported kind, malformed amounts, costs, and response fields
+  ---
+  duration_ms: 0.707766
+  type: 'test'
+  ...
+# Subtest: provider output is sanitized, discarding untrusted extra properties
+ok 7 - provider output is sanitized, discarding untrusted extra properties
+  ---
+  duration_ms: 0.208955
+  type: 'test'
+  ...
+# Subtest: draft apply is atomic, does not mutate state, rejects repeated batch and invalid dates
+ok 8 - draft apply is atomic, does not mutate state, rejects repeated batch and invalid dates
+  ---
+  duration_ms: 1.679187
+  type: 'test'
+  ...
+# Subtest: assistant cannot add duplicate activity to a closed business day
+ok 9 - assistant cannot add duplicate activity to a closed business day
+  ---
+  duration_ms: 0.78369
+  type: 'test'
+  ...
+# Subtest: assistant answers use current engine results and reject missing inputs
+ok 10 - assistant answers use current engine results and reject missing inputs
+  ---
+  duration_ms: 15.822321
+  type: 'test'
+  ...
+# Subtest: limits and ambiguity do not enable confirmation
+ok 11 - limits and ambiguity do not enable confirmation
+  ---
+  duration_ms: 0.252531
+  type: 'test'
+  ...
+# Subtest: local question router handles supported business questions and exact proposed amounts
+ok 12 - local question router handles supported business questions and exact proposed amounts
+  ---
+  duration_ms: 1.500137
+  type: 'test'
+  ...
+# Subtest: backdated cash activity invalidates a previously reconciled balance
+ok 13 - backdated cash activity invalidates a previously reconciled balance
+  ---
+  duration_ms: 3.08258
+  type: 'test'
+  ...
+# Subtest: new same-day transactions and old non-cash sales do not invalidate balance date
+ok 14 - new same-day transactions and old non-cash sales do not invalidate balance date
+  ---
+  duration_ms: 0.517659
+  type: 'test'
+  ...
+# Subtest: loan receipts require review of future commitments before allocating surplus
+ok 15 - loan receipts require review of future commitments before allocating surplus
+  ---
+  duration_ms: 0.397008
+  type: 'test'
+  ...
+# Subtest: editing a loan into or out of the ledger invalidates commitments
+ok 16 - editing a loan into or out of the ledger invalidates commitments
+  ---
+  duration_ms: 0.355985
+  type: 'test'
+  ...
+# Subtest: daily close and assistant use the same historical and financing guards
+ok 17 - daily close and assistant use the same historical and financing guards
+  ---
+  duration_ms: 0.92378
+  type: 'test'
+  ...
+# Subtest: zero-activity daily close is a known recorded zero rather than missing records
+ok 18 - zero-activity daily close is a known recorded zero rather than missing records
+  ---
+  duration_ms: 0.31935
+  type: 'test'
+  ...
+# Subtest: daily minima expose intraday reserve breaches even when closing balance recovers
+ok 19 - daily minima expose intraday reserve breaches even when closing balance recovers
+  ---
+  duration_ms: 0.958112
+  type: 'test'
+  ...
+# Subtest: today minimum includes proposed spending and scheduled same-day payment
+ok 20 - today minimum includes proposed spending and scheduled same-day payment
+  ---
+  duration_ms: 0.207041
+  type: 'test'
+  ...
+# Subtest: same-day aggregate after a real balance confirmation requires fresh reconciliation
+ok 21 - same-day aggregate after a real balance confirmation requires fresh reconciliation
+  ---
+  duration_ms: 0.576107
+  type: 'test'
+  ...
+# Subtest: 90-day exploratory forecast includes obligations beyond the 30-day policy
+ok 22 - 90-day exploratory forecast includes obligations beyond the 30-day policy
+  ---
+  duration_ms: 0.636408
+  type: 'test'
+  ...
+# Subtest: correcting a cash payment requires a new commitments review, not just balance confirmation
+ok 23 - correcting a cash payment requires a new commitments review, not just balance confirmation
+  ---
+  duration_ms: 0.252359
+  type: 'test'
+  ...
+# Subtest: backup round trip preserves workspace data
+ok 24 - backup round trip preserves workspace data
+  ---
+  duration_ms: 2.460443
+  type: 'test'
+  ...
+# Subtest: malformed JSON and invalid backups fail before replacement
+ok 25 - malformed JSON and invalid backups fail before replacement
+  ---
+  duration_ms: 0.358229
+  type: 'test'
+  ...
+# Subtest: backup size limit matches import and export
+ok 26 - backup size limit matches import and export
+  ---
+  duration_ms: 199.672647
+  type: 'test'
+  ...
+# Subtest: restoring a real business requires fresh balance and commitment review
+ok 27 - restoring a real business requires fresh balance and commitment review
+  ---
+  duration_ms: 2.051036
+  type: 'test'
+  ...
+# Subtest: restoring a sample preserves its sample designation and decisions
+ok 28 - restoring a sample preserves its sample designation and decisions
+  ---
+  duration_ms: 0.629307
+  type: 'test'
+  ...
+# Subtest: encrypted backup round trip preserves records, conceals plaintext and randomizes salt and nonce
+ok 29 - encrypted backup round trip preserves records, conceals plaintext and randomizes salt and nonce
+  ---
+  duration_ms: 485.113457
+  type: 'test'
+  ...
+# Subtest: encrypted backup rejects wrong passphrase, modified ciphertext and weak passphrase
+ok 30 - encrypted backup rejects wrong passphrase, modified ciphertext and weak passphrase
+  ---
+  duration_ms: 376.461276
+  type: 'test'
+  ...
+# Subtest: backup file decoder supports existing plaintext and rejects invalid or attacker-selected envelope settings
+ok 31 - backup file decoder supports existing plaintext and rejects invalid or attacker-selected envelope settings
+  ---
+  duration_ms: 1.590613
+  type: 'test'
+  ...
+# Subtest: decimal parser is exact and rejects excess precision
+ok 32 - decimal parser is exact and rejects excess precision
+  ---
+  duration_ms: 1.502111
+  type: 'test'
+  ...
+# Subtest: credit revenue increases profit but not cash; stock purchase is not COGS
+ok 33 - credit revenue increases profit but not cash; stock purchase is not COGS
+  ---
+  duration_ms: 0.752262
+  type: 'test'
+  ...
+# Subtest: financing and withdrawals are not operating income/expenses
+ok 34 - financing and withdrawals are not operating income/expenses
+  ---
+  duration_ms: 0.214563
+  type: 'test'
+  ...
+# Subtest: unknown COGS suppresses exact profit
+ok 35 - unknown COGS suppresses exact profit
+  ---
+  duration_ms: 0.17941
+  type: 'test'
+  ...
+# Subtest: missing forecast inputs fail closed
+ok 36 - missing forecast inputs fail closed
+  ---
+  duration_ms: 0.434373
+  type: 'test'
+  ...
+# Subtest: intraday payments precede sales and trigger liquidity shortage
+ok 37 - intraday payments precede sales and trigger liquidity shortage
+  ---
+  duration_ms: 0.268203
+  type: 'test'
+  ...
+# Subtest: same-day payment included and reduces surplus
+ok 38 - same-day payment included and reduces surplus
+  ---
+  duration_ms: 0.268814
+  type: 'test'
+  ...
+# Subtest: overdue commitment requires reconciliation
+ok 39 - overdue commitment requires reconciliation
+  ---
+  duration_ms: 0.19315
+  type: 'test'
+  ...
+# Subtest: withdrawal above stress-case surplus breaches reserve
+ok 40 - withdrawal above stress-case surplus breaches reserve
+  ---
+  duration_ms: 1.917966
+  type: 'test'
+  ...
+# Subtest: increasing costs or withdrawals cannot improve projected surplus
+ok 41 - increasing costs or withdrawals cannot improve projected surplus
+  ---
+  duration_ms: 9.70166
+  type: 'test'
+  ...
+# Subtest: backup round-trip and duplicate rejection
+ok 42 - backup round-trip and duplicate rejection
+  ---
+  duration_ms: 1.368089
+  type: 'test'
+  ...
+# Subtest: malformed dates and negative sale amounts are rejected
+ok 43 - malformed dates and negative sale amounts are rejected
+  ---
+  duration_ms: 0.394514
+  type: 'test'
+  ...
+# Subtest: supplier credit forecasts only unpaid balance; partial repayment reduces cash once
+ok 44 - supplier credit forecasts only unpaid balance; partial repayment reduces cash once
+  ---
+  duration_ms: 0.325781
+  type: 'test'
+  ...
+# Subtest: unsettled supplier credit with no due date blocks forecast
+ok 45 - unsettled supplier credit with no due date blocks forecast
+  ---
+  duration_ms: 0.127191
+  type: 'test'
+  ...
+# Subtest: customer collection increases cash but does not duplicate revenue
+ok 46 - customer collection increases cash but does not duplicate revenue
+  ---
+  duration_ms: 0.152019
+  type: 'test'
+  ...
+# Subtest: reject overpayment, wrong repayment kind, and orphaned repayment
+ok 47 - reject overpayment, wrong repayment kind, and orphaned repayment
+  ---
+  duration_ms: 0.233021
+  type: 'test'
+  ...
+# Subtest: daily close records cash and accrual profit separately with exact COGS split
+ok 48 - daily close records cash and accrual profit separately with exact COGS split
+  ---
+  duration_ms: 0.863059
+  type: 'test'
+  ...
+# Subtest: daily close rejects duplicate day and mixing individual records
+ok 49 - daily close rejects duplicate day and mixing individual records
+  ---
+  duration_ms: 0.448425
+  type: 'test'
+  ...
+# Subtest: tampered daily close backup is rejected
+ok 50 - tampered daily close backup is rejected
+  ---
+  duration_ms: 0.238369
+  type: 'test'
+  ...
+# Subtest: historical assumptions require all seven completed days; zero days count
+ok 51 - historical assumptions require all seven completed days; zero days count
+  ---
+  duration_ms: 1.239856
+  type: 'test'
+  ...
+# Subtest: simulation rejects negative amounts, invalid percentages and invalid horizon
+ok 52 - simulation rejects negative amounts, invalid percentages and invalid horizon
+  ---
+  duration_ms: 0.198619
+  type: 'test'
+  ...
+# Subtest: legacy unlinked supplier repayment blocks forecast with open tracked supplier debt
+ok 53 - legacy unlinked supplier repayment blocks forecast with open tracked supplier debt
+  ---
+  duration_ms: 0.186361
+  type: 'test'
+  ...
+# Subtest: legacy backups without daily close array still load
+ok 54 - legacy backups without daily close array still load
+  ---
+  duration_ms: 0.181473
+  type: 'test'
+  ...
+# Subtest: readiness gives actionable reasons for incomplete inputs and overdue credit
+ok 55 - readiness gives actionable reasons for incomplete inputs and overdue credit
+  ---
+  duration_ms: 0.128413
+  type: 'test'
+  ...
+# Subtest: stale balance check blocks decisions; zero-difference reconciliation refreshes it
+ok 56 - stale balance check blocks decisions; zero-difference reconciliation refreshes it
+  ---
+  duration_ms: 0.249886
+  type: 'test'
+  ...
+# Subtest: reconciliation is a cash adjustment, not revenue or profit
+ok 57 - reconciliation is a cash adjustment, not revenue or profit
+  ---
+  duration_ms: 0.217577
+  type: 'test'
+  ...
+# Subtest: correction preserves before and after records, requires reconciliation
+ok 58 - correction preserves before and after records, requires reconciliation
+  ---
+  duration_ms: 0.566984
+  type: 'test'
+  ...
+# Subtest: correction cannot orphan a repayment or bypass daily close
+ok 59 - correction cannot orphan a repayment or bypass daily close
+  ---
+  duration_ms: 0.450388
+  type: 'test'
+  ...
+# Subtest: deletion retains original record and changes cash only once
+ok 60 - deletion retains original record and changes cash only once
+  ---
+  duration_ms: 0.286441
+  type: 'test'
+  ...
+# Subtest: seeded: forecast matches an independent cash-flow oracle
+ok 61 - seeded: forecast matches an independent cash-flow oracle
+  ---
+  duration_ms: 42.290684
+  type: 'test'
+  ...
+# Subtest: seeded: stress and longer horizons cannot increase protected surplus
+ok 62 - seeded: stress and longer horizons cannot increase protected surplus
+  ---
+  duration_ms: 125.675008
+  type: 'test'
+  ...
+# Subtest: seeded: daily close preserves cash and total cost, including fractional cost splits
+ok 63 - seeded: daily close preserves cash and total cost, including fractional cost splits
+  ---
+  duration_ms: 45.960045
+  type: 'test'
+  ...
+# Subtest: seeded: debt settlement changes cash and unpaid liability, never revenue twice
+ok 64 - seeded: debt settlement changes cash and unpaid liability, never revenue twice
+  ---
+  duration_ms: 41.456397
+  type: 'test'
+  ...
+# Subtest: seeded: earmarks conserve cash and profit and cannot overallocate
+ok 65 - seeded: earmarks conserve cash and profit and cannot overallocate
+  ---
+  duration_ms: 210.107179
+  type: 'test'
+  ...
+# Subtest: seeded: report opening plus net cash equals closing; financing is not profit
+ok 66 - seeded: report opening plus net cash equals closing; financing is not profit
+  ---
+  duration_ms: 38.937708
+  type: 'test'
+  ...
+# Subtest: canonical shell starts via external module and Next redirects to it
+ok 67 - canonical shell starts via external module and Next redirects to it
+  ---
+  duration_ms: 1.327848
+  type: 'test'
+  ...
+# Subtest: service worker caches complete application shell and module imports
+ok 68 - service worker caches complete application shell and module imports
+  ---
+  duration_ms: 4.277588
+  type: 'test'
+  ...
+# Subtest: offline root launch and direct shell use cached assets; API requests bypass cache
+ok 69 - offline root launch and direct shell use cached assets; API requests bypass cache
+  ---
+  duration_ms: 1.419356
+  type: 'test'
+  ...
+# Subtest: worker activation removes only obsolete Margin caches
+ok 70 - worker activation removes only obsolete Margin caches
+  ---
+  duration_ms: 1.549782
+  type: 'test'
+  ...
+# Subtest: static shell restricts scripts, network connections and form submission to the intended application
+ok 71 - static shell restricts scripts, network connections and form submission to the intended application
+  ---
+  duration_ms: 0.346211
+  type: 'test'
+  ...
+# Subtest: Next hosting adds security headers and revalidates the service worker
+ok 72 - Next hosting adds security headers and revalidates the service worker
+  ---
+  duration_ms: 8.058227
+  type: 'test'
+  ...
+# Subtest: experimental external AI is explicitly disabled unless opted in by server operator
+ok 73 - experimental external AI is explicitly disabled unless opted in by server operator
+  ---
+  duration_ms: 0.442125
+  type: 'test'
+  ...
+# Subtest: report uses exact period cash and accrual profit
+ok 74 - report uses exact period cash and accrual profit
+  ---
+  duration_ms: 10.961727
+  type: 'test'
+  ...
+# Subtest: report CSV escapes user text and preserves numeric signed cash movement
+ok 75 - report CSV escapes user text and preserves numeric signed cash movement
+  ---
+  duration_ms: 0.620053
+  type: 'test'
+  ...
+# Subtest: report rejects invalid dates and pre-opening periods
+ok 76 - report rejects invalid dates and pre-opening periods
+  ---
+  duration_ms: 0.502557
+  type: 'test'
+  ...
+# Subtest: report does not invent profit for missing cost data
+ok 77 - report does not invent profit for missing cost data
+  ---
+  duration_ms: 0.519632
+  type: 'test'
+  ...
+# Subtest: virtual allocation preserves actual cash and profit, reduces every forecast and spending capacity exactly once
+ok 78 - virtual allocation preserves actual cash and profit, reduces every forecast and spending capacity exactly once
+  ---
+  duration_ms: 4.082934
+  type: 'test'
+  ...
+# Subtest: competing goals share one surplus budget and cannot double allocate
+ok 79 - competing goals share one surplus budget and cannot double allocate
+  ---
+  duration_ms: 2.074042
+  type: 'test'
+  ...
+# Subtest: allocations cannot exceed target or use unknown/stale forecast inputs
+ok 80 - allocations cannot exceed target or use unknown/stale forecast inputs
+  ---
+  duration_ms: 0.778732
+  type: 'test'
+  ...
+# Subtest: partial release restores operating capacity without recording income
+ok 81 - partial release restores operating capacity without recording income
+  ---
+  duration_ms: 0.696598
+  type: 'test'
+  ...
+# Subtest: release remains possible when forecasts are unavailable
+ok 82 - release remains possible when forecasts are unavailable
+  ---
+  duration_ms: 0.463919
+  type: 'test'
+  ...
+# Subtest: unexpected cash expense can underfund existing earmarks and does not erase them
+ok 83 - unexpected cash expense can underfund existing earmarks and does not erase them
+  ---
+  duration_ms: 0.55804
+  type: 'test'
+  ...
+# Subtest: contribution-only growth estimate is exact and handles zero or completed goals
+ok 84 - contribution-only growth estimate is exact and handles zero or completed goals
+  ---
+  duration_ms: 0.649357
+  type: 'test'
+  ...
+# Subtest: legacy and goal-enabled backups round-trip; corrupt or duplicate allocation records rejected
+ok 85 - legacy and goal-enabled backups round-trip; corrupt or duplicate allocation records rejected
+  ---
+  duration_ms: 2.170457
+  type: 'test'
+  ...
+# Subtest: historical operating cash excludes only earmarks made by the requested date
+ok 86 - historical operating cash excludes only earmarks made by the requested date
+  ---
+  duration_ms: 0.739362
+  type: 'test'
+  ...
+# Subtest: assistant reports earmarked and operating cash separately and uses reduced surplus
+ok 87 - assistant reports earmarked and operating cash separately and uses reduced surplus
+  ---
+  duration_ms: 17.497782
+  type: 'test'
+  ...
+# Subtest: first write accepts missing storage only
+ok 88 - first write accepts missing storage only
+  ---
+  duration_ms: 3.87424
+  type: 'test'
+  ...
+# Subtest: a matching stored snapshot permits save
+ok 89 - a matching stored snapshot permits save
+  ---
+  duration_ms: 0.402947
+  type: 'test'
+  ...
+# Subtest: newer business data rejects a stale tab snapshot
+ok 90 - newer business data rejects a stale tab snapshot
+  ---
+  duration_ms: 0.361624
+  type: 'test'
+  ...
+# Subtest: corrupted stored state cannot be overwritten even when expected is null
+ok 91 - corrupted stored state cannot be overwritten even when expected is null
+  ---
+  duration_ms: 0.226181
+  type: 'test'
+  ...
+# Subtest: deleted storage cannot be silently restored by a stale tab
+ok 92 - deleted storage cannot be silently restored by a stale tab
+  ---
+  duration_ms: 0.209195
+  type: 'test'
+  ...
+# Subtest: legacy real workspace with missing balance confirmation fails closed
+ok 93 - legacy real workspace with missing balance confirmation fails closed
+  ---
+  duration_ms: 1.592887
+  type: 'test'
+  ...
+1..93
+# tests 93
+# suites 0
+# pass 93
+# fail 0
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 1128.856744

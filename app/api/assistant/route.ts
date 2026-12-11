@@ -1,5 +1,6 @@
 import {timingSafeEqual} from 'node:crypto';
-import {validateDraft} from '../../../src/assistant';
+// Use the exact compiled browser module, including its explicit ESM .js imports.
+import {validateDraft} from '../../../public/modules/assistant.js';
 export const runtime='nodejs';
 const json=(value:unknown,status=200)=>Response.json(value,{status,headers:{'Cache-Control':'no-store'}});
 // Single-instance abuse guard; production needs per-user authentication and a shared quota.

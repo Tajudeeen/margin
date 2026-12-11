@@ -49,3 +49,9 @@ test('experimental external AI is explicitly disabled unless opted in by server 
  assert.match(read('.env.example'),/^MARGIN_AI_ENABLE_RESTRICTED_TESTING=false$/m);
  assert.match(route,/providerSize>65536/);
 });
+
+
+test('Next assistant route imports the compiled ESM module with resolvable JS dependencies',()=>{
+ assert.match(read('app/api/assistant/route.ts'),/public\/modules\/assistant\.js/);
+ assert(existsSync(new URL('../public/modules/engine.js',import.meta.url)));
+});

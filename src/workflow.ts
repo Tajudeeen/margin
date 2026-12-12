@@ -1,6 +1,7 @@
 import {
   appendEntries,
   cash,
+  earmarked,
   cashDelta,
   commitments,
   day,
@@ -56,7 +57,15 @@ export function spendingReview(
     expected: forecast(s, { horizon, purchase, withdraw }),
     stress: forecast(s, { horizon, purchase, withdraw, drop, rise }),
   };
-  return { standard, exploratory, immediateCash: cash(s) - purchase - withdraw };
+  const immediateCash = cash(s) - purchase - withdraw;
+  const reserved = earmarked(s);
+  return {
+    standard,
+    exploratory,
+    immediateCash,
+    earmarked: reserved,
+    availableCash: immediateCash - reserved,
+  };
 }
 export function paymentTarget(s: State, id?: string) {
   if (id && s.obligations.some((o) => o.id === id)) return 'payment-' + id;

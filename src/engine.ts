@@ -157,13 +157,18 @@ export function profit(s: State, from = day(-6), to = day()) {
   };
 }
 export function debts(s: State, asOf = day()) {
+  const payments = new Map<string, number>();
+  for (const p of s.entries) {
+    if (p.linkId && p.date <= asOf && (p.kind === 'collection' || p.kind === 'supplierPayment')) {
+      const key = p.kind + ':' + p.linkId;
+      payments.set(key, (payments.get(key) ?? 0) + p.amount);
+    }
+  }
   return s.entries
     .filter((e) => (e.kind === 'creditSale' || e.kind === 'creditStock') && e.date <= asOf)
     .map((e) => {
       const kind = e.kind === 'creditSale' ? 'collection' : 'supplierPayment';
-      const paid = s.entries
-        .filter((p) => p.linkId === e.id && p.kind === kind && p.date <= asOf)
-        .reduce((a, p) => a + p.amount, 0);
+      const paid = payments.get(kind + ':' + e.id) ?? 0;
       return { ...e, paid, remaining: e.amount - paid };
     });
 }
@@ -275,6 +280,9 @@ export function historyAssumptions(s: State, today = day()) {
 }
 export type ReadinessIssue = { code: string; message: string };
 export function readiness(s: State, today = day()): ReadinessIssue[] {
+  return checkReadiness(s, today, commitments(s, today));
+}
+function checkReadiness(s: State, today: string, scheduled: Obligation[]): ReadinessIssue[] {
   const b = s.business,
     issues: ReadinessIssue[] = [];
   const add = (code: string, message: string) => issues.push({ code, message });
@@ -284,7 +292,7 @@ export function readiness(s: State, today = day()): ReadinessIssue[] {
   if (b.dailyExpenses === null) add('expenses', 'Enter estimated daily cash expenses.');
   if (!b.obligationsComplete)
     add('commitments', 'Review upcoming payments and confirm the list is complete.');
-  const scheduled = commitments(s, today);
+
   if (scheduled.some((o) => !o.date)) add('missing_due', 'Set a due date for outstanding supplier credit.');
   if (scheduled.some((o) => o.date && o.date < today))
     add('overdue', 'Resolve overdue payments before making a spending decision.');
@@ -362,22 +370,22 @@ export function correctRecord(s: State, id: string, replacement: Entry | null, r
     ],
   });
 }
-export function forecast(
+type Scenario = { horizon?: number; drop?: number; rise?: number; purchase?: number; withdraw?: number };
+export function forecast(s: State, options: Scenario = {}, today = day()) {
+  const scheduled = commitments(s, today);
+  if (checkReadiness(s, today, scheduled).length) return null;
+  return project(s, today, scheduled, options);
+}
+function project(
   s: State,
-  {
-    horizon = 30,
-    drop = 0,
-    rise = 0,
-    purchase = 0,
-    withdraw = 0,
-  }: { horizon?: number; drop?: number; rise?: number; purchase?: number; withdraw?: number } = {},
-  today = day(),
+  today: string,
+  scheduled: Obligation[],
+  { horizon = 30, drop = 0, rise = 0, purchase = 0, withdraw = 0 }: Scenario,
 ) {
   const b = s.business;
-  const scheduled = commitments(s, today);
+
   const start = operatingCash(s, today);
-  const ready = readiness(s, today).length === 0;
-  if (!ready) return null;
+
   if (
     !Number.isInteger(horizon) ||
     horizon < 1 ||
@@ -425,27 +433,38 @@ export function forecast(
   };
 }
 export const decision = (s: State, purchase = 0, withdraw = 0) => {
-  const base = forecast(s, { purchase, withdraw }),
-    stress = forecast(s, { drop: 20, rise: 15, purchase, withdraw });
-  if (!base || !stress) return null;
+  const today = day();
+  const scheduled = commitments(s, today);
+  if (checkReadiness(s, today, scheduled).length) return null;
+  const run = (options: Scenario) => project(s, today, scheduled, options);
+  const base = run({ purchase, withdraw }),
+    stress = run({ drop: 20, rise: 15, purchase, withdraw });
+
   const affordable = base.firstBreach === null && stress.firstBreach === null;
   let warning = '';
   if (affordable) {
-    const downside = forecast(s, { purchase, withdraw, horizon: 90, drop: 20, rise: 15 })!;
-    const expected = forecast(s, { purchase, withdraw, horizon: 90 })!;
-    const shortage = expected.firstShortage ?? downside.firstShortage;
-    const breach = expected.firstBreach ?? downside.firstBreach;
-    if (shortage !== null)
-      warning =
-        'Cash may go negative on day ' +
-        shortage +
-        (expected.firstShortage !== null ? ' under expected conditions.' : ' if business slows.');
-    else if (breach !== null)
-      warning =
-        'Cash may fall below your reserve on day ' +
-        breach +
-        (expected.firstBreach !== null ? ' under expected conditions.' : ' if business slows.');
-    if (commitments(s).some((o) => o.date > day(90)))
+    const downside = run({ purchase, withdraw, horizon: 90, drop: 20, rise: 15 });
+    const expected = run({ purchase, withdraw, horizon: 90 });
+    const risks = [expected, downside].flatMap((f, i) => {
+      const scenario = i === 0 ? 'under expected conditions' : 'if business slows';
+      const events = [];
+      if (f.firstBreach !== null && f.firstBreach !== f.firstShortage)
+        events.push({
+          day: f.firstBreach,
+          text: 'Cash may fall below your reserve on day ' + f.firstBreach + ' ' + scenario + '.',
+        });
+      if (f.firstShortage !== null)
+        events.push({
+          day: f.firstShortage,
+          text: 'Cash may go negative on day ' + f.firstShortage + ' ' + scenario + '.',
+        });
+      return events;
+    });
+    warning = risks
+      .sort((a, b) => a.day - b.day)
+      .map((r) => r.text)
+      .join(' ');
+    if (scheduled.some((o) => o.date > day(90, today)))
       warning +=
         (warning ? ' ' : '') + 'Scheduled payments beyond day 90 are excluded. Review them before spending.';
   }

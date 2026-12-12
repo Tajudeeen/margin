@@ -1,4 +1,4 @@
-import { appendEntries, cash, day, decision, forecast, } from './engine.js';
+import { appendEntries, cash, earmarked, day, decision, forecast, } from './engine.js';
 export const paymentKinds = ['expense', 'stock', 'principal', 'interest'];
 export function recordPayment(s, obligationId, kind, id, afterBalanceCheck = false) {
     const ob = s.obligations.find((o) => o.id === obligationId);
@@ -25,7 +25,15 @@ export function spendingReview(s, purchase, withdraw, horizon, drop, rise) {
         expected: forecast(s, { horizon, purchase, withdraw }),
         stress: forecast(s, { horizon, purchase, withdraw, drop, rise }),
     };
-    return { standard, exploratory, immediateCash: cash(s) - purchase - withdraw };
+    const immediateCash = cash(s) - purchase - withdraw;
+    const reserved = earmarked(s);
+    return {
+        standard,
+        exploratory,
+        immediateCash,
+        earmarked: reserved,
+        availableCash: immediateCash - reserved,
+    };
 }
 export function paymentTarget(s, id) {
     if (id && s.obligations.some((o) => o.id === id))

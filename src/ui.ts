@@ -24,7 +24,6 @@ import {
   cash,
   earmarked,
   operatingCash,
-  goalBalance,
   createGoal,
   allocate,
   goalProjection,
@@ -49,6 +48,7 @@ import {
   type Kind,
 } from './engine.js';
 import { WorkspaceConflict } from './storage.js';
+import { allocationPreview, goalsPanel } from './savings-view.js';
 import { WorkspaceStore } from './workspace.js';
 import { recordPayment, paymentTarget, suggestActivity, paymentKinds } from './workflow.js';
 import { DraftGuard } from './draft-guard.js';
@@ -260,32 +260,29 @@ export function mount(root: HTMLElement) {
       .join(
         '',
       )}</select></label>${field('Proposed amount (₦; restock or withdrawal only)', 'amount', questionAmount)}<button class="primary">Get an explanation</button></form></details>${answer.length ? `<div class="assistant-answer" aria-live="polite">${answer.map((x) => `<p>${esc(x)}</p>`).join('')}</div>` : ''}</article></div>`;
-  const goalsPanel = () => {
-    const d = decision(s),
-      allocated = earmarked(s),
-      available = operatingCash(s);
-    return `<div class="bottom-grid"><article class="card"><span class="eyebrow">PLAN FOR GROWTH</span><h2>Savings plans</h2><p class="muted">Set money aside in your plan, not in a separate bank account. Earmarks reduce the cash Margin treats as available for operations. Release them if your business needs the money.</p><div class="statline">Recorded cash <b>${money(cash(s))}</b></div><div class="statline">Earmarked for goals <b>${money(allocated)}</b></div><div class="statline">Unallocated operating cash <b>${money(available)}</b></div><div class="statline">Additional estimated surplus <b>${money(d?.surplus ?? null)}</b></div>${warningPanel(d?.warning)}${available < 0 ? '<div class="error">Earmarks exceed recorded cash. Release or reconcile them; do not assume these goals are funded.</div>' : d && !d.affordable ? '<div class="error">Your projected operating cash falls below the reserve in at least one modeled scenario. Consider releasing earmarks before spending.</div>' : ''}<hr><h3>Create a goal</h3><form id="goal-create">${field('Goal name', 'name', '', 'text', 'required maxlength="100"')}${field('Target amount (₦)', 'target', '', 'number', 'required')}<button class="primary">Create goal</button></form></article>${(
-      s.goals ?? []
-    )
-      .map((g) => {
-        const balance = goalBalance(s, g.id),
-          remaining = g.target - balance,
-          max = Math.min(remaining, d?.surplus ?? 0);
-        const plan = projection?.goalId === g.id ? goalProjection(s, g.id, projection.monthly) : null;
-        return `<article class="card goal-card"><span class="eyebrow">SAVINGS GOAL</span><h2>${esc(g.name)}</h2><strong class="big">${money(balance)}</strong><p class="muted">of ${money(g.target)} target · ${money(remaining)} remaining</p><progress max="${g.target}" value="${balance}" aria-label="Goal allocation progress"></progress><form id="goal-add-${esc(g.id)}" data-target="${esc(g.id)}">${field('Set aside (₦)', 'amount', '', 'number', 'required max="' + val(max) + '"')}<button class="primary" ${max <= 0 ? 'disabled' : ''}>Put money aside</button><small>Estimated additional capacity: ${money(max)}</small></form><form id="goal-release-${esc(g.id)}" data-target="${esc(g.id)}">${field('Release to operating cash (₦)', 'amount', '', 'number', 'required max="' + val(balance) + '"')}<button class="secondary" ${balance <= 0 ? 'disabled' : ''}>Release money set aside</button></form><hr><form id="goal-plan-${esc(g.id)}" data-target="${esc(g.id)}">${field('Hypothetical monthly contribution (₦)', 'monthly', projection?.goalId === g.id ? val(projection.monthly) : '', 'number', 'required')}<button class="secondary">Estimate time to target</button></form>${plan ? `<p><b>${plan.months === null ? 'No completion date at zero contribution' : plan.months === 0 ? 'Target already allocated' : plan.months + ' monthly contribution' + (plan.months === 1 ? '' : 's') + ' to target'}</b></p>` : ''}<small>Illustrative only. Assumes fixed future contributions, no returns or withdrawals. Future contributions must pass the surplus check.</small></article>`;
-      })
-      .join('')}<article class="card"><h2>Allocation history</h2>${
-      (s.allocations ?? [])
-        .slice()
-        .reverse()
-        .map(
-          (a) =>
-            `<div class="transaction"><div class="txtext"><b>${esc((s.goals ?? []).find((g) => g.id === a.goalId)?.name)}</b><small>${a.date} · ${a.amount > 0 ? 'Earmarked' : 'Released'}</small></div><b>${money(Math.abs(a.amount))}</b></div>`,
-        )
-        .join('') || '<p class="muted">No virtual allocations yet.</p>'
-    }</article></div>`;
-  };
+  const channel = typeof BroadcastChannel === 'function' ? new BroadcastChannel('margin-workspace') : null;
+  let stale = false;
+  function invalidate() {
+    if (disposed || stale) return;
+    stale = true;
+    storageBlocked = true;
+    root.innerHTML =
+      '<main class="welcome"><article class="card"><h1>Reload your workspace</h1><p role="alert">This workspace changed in another tab or could not be verified. Reload for current balances and spending advice. Unsaved changes will be lost.</p><button class="primary" type="button">Reload workspace</button></article></main>';
+    root.querySelector('button')!.onclick = () => location.reload();
+  }
+  async function verify() {
+    if (stale || disposed || workspace.phase !== 'ready') return false;
+    try {
+      if (await workspace.isCurrent()) return !disposed && !stale;
+    } catch {
+      /* Never present unverified advice after a read failure. */
+    }
+    if (workspace.phase === 'ready' && !workspace.busy) invalidate();
+    return false;
+  }
+  if (channel) channel.onmessage = () => void verify();
   const render = () => {
+    if (stale) return;
     if (disposed) return;
     if (workspace.phase === 'locked') {
       root.innerHTML = `<main class="welcome"><div class="brand welcome-brand"><img class="logo brand-mark" src="./icon.svg" alt="" width="42" height="42"><span>margin.</span></div><article class="card onboarding locked-workspace"><span class="eyebrow">PRIVATE WORKSPACE</span><h1>Unlock your workspace</h1><p>Business records are encrypted on this device. Enter your workspace passphrase to continue.</p>${lockMessage ? `<p class="muted" role="status">${esc(lockMessage)}</p>` : ''}${error ? `<div role="alert" class="error">${esc(error)}</div>` : ''}<form id="workspace-unlock"><label>Workspace passphrase<input name="password" type="password" required minlength="12" maxlength="1024" autocomplete="current-password"></label><button class="primary">Unlock workspace</button></form><p class="muted">Margin cannot recover a forgotten passphrase. Keep a separate encrypted backup and its passphrase.</p><button type="button" class="secondary" data-locked-backup>Download encrypted records</button><small>This copies the encrypted file without unlocking. You still need the original passphrase to restore it.</small><p id="locked-backup-status" role="status"></p></article></main>`;
@@ -357,7 +354,7 @@ export function mount(root: HTMLElement) {
             : tab === 'decisions'
               ? `<div class="bottom-grid"><article class="card"><span class="eyebrow">BEFORE YOU SPEND</span><h2>Can I afford this?</h2><form id="simulation">${field('Money for buying more stock (₦)', 'purchase', val(purchase))}${field('Money to take home (₦)', 'withdraw', val(withdraw))}<details class="scenario-options"><summary>What if business slows down?</summary><p class="muted">Explore a different scenario. The standard 30-day check always uses 20% lower cash sales and 15% higher stock costs.</p>${field('What if cash sales fall by (%)', 'drop', drop, 'number', 'max="100"')}${field('What if stock costs rise by (%)', 'rise', rise, 'number', 'max="100"')}</details><button class="primary">Check affordability</button></form></article><article class="card decision-output"><p class="muted" id="simulation-pending" hidden>Amounts have changed. Select Check affordability to update these results.</p><div id="decision-results">${decisionResults(s, purchase, withdraw, horizon, drop, rise)}</div><small class="muted">Simulation only. No transactions or transfers occur. Longer horizons assume unchanged daily activity and known commitments; uncertainty grows over time. Savings allocations continue to use the default 30-day reserve policy.</small></article></div>${readinessPanel()}`
               : tab === 'reserves'
-                ? `<div class="overview-grid"><article class="hero reservehero"><span>Emergency money</span><div class="balance">${b.reserveReviewed === false ? 'Not set' : money(b.reserve)}</div><p>Keep this liquidity available to absorb unexpected costs.</p><div class="hero-bottom"><div><small>Money not set aside</small><b>${money(operatingCash(s))}</b></div><div><small>Estimated money available · 30 days</small><b>${money(d?.surplus ?? null)}</b></div>${warningPanel(d?.warning)}</div></article><article class="card"><h2>Choose emergency money</h2><form id="reserve">${field('Emergency money to keep aside (₦)', 'reserve', b.reserveReviewed === false ? '' : val(b.reserve), 'number', 'required')}<button class="primary">Save emergency money</button></form><p class="muted">This is a planning threshold, not a savings account. No money is held or invested by Margin.</p></article></div><article class="card"><h2>How surplus is calculated</h2><p>We exclude virtual goal earmarks, then use the lowest projected operating cash balance over 30 days, including payments before receipts, then subtract your reserve. The estimate uses the more conservative of expected conditions and a 20% receipts drop with 15% higher daily stock costs.</p></article>${goalsPanel()}`
+                ? `<div class="overview-grid"><article class="hero reservehero"><span>Emergency money</span><div class="balance">${b.reserveReviewed === false ? 'Not set' : money(b.reserve)}</div><p>Keep this liquidity available to absorb unexpected costs.</p><div class="hero-bottom"><div><small>Money not set aside</small><b>${money(operatingCash(s))}</b></div><div><small>Estimated money available · 30 days</small><b>${money(d?.surplus ?? null)}</b></div>${warningPanel(d?.warning)}</div></article><article class="card"><h2>Choose emergency money</h2><form id="reserve">${field('Emergency money to keep aside (₦)', 'reserve', b.reserveReviewed === false ? '' : val(b.reserve), 'number', 'required')}<button class="primary">Save emergency money</button></form><p class="muted">This is a planning threshold, not a savings account. No money is held or invested by Margin.</p></article></div><article class="card"><h2>How surplus is calculated</h2><p>We exclude virtual goal earmarks, then use the lowest projected operating cash balance over 30 days, including payments before receipts, then subtract your reserve. The estimate uses the more conservative of expected conditions and a 20% receipts drop with 15% higher daily stock costs.</p></article>${goalsPanel(s, projection)}`
                 : `<div class="bottom-grid"><article class="card"><h2>Your business and usual daily activity</h2><form id="business">${field('Business name', 'name', b.name, 'text', 'required maxlength="100"')}${field('Opening cash (₦)', 'opening', val(b.openingCash), 'number', 'required ' + (s.entries.length || (s.closes ?? []).length ? 'readonly' : ''))}${field('Opening date', 'openingDate', b.openingDate, 'date', 'required max="' + day() + '" ' + (s.entries.length || (s.closes ?? []).length ? 'readonly' : ''))}${field('Usual cash sales per day (₦)', 'dailyReceipts', val(b.dailyReceipts))}${field('Usual cash spent on stock per day (₦)', 'dailyStock', val(b.dailyStock))}${field('Usual other expenses per day (₦)', 'dailyExpenses', val(b.dailyExpenses))}<label class="check"><input type="checkbox" name="complete" ${b.obligationsComplete ? 'checked' : ''}> I have included all known upcoming cash commitments (including loan repayments) and avoided double counting.</label><details class="activity-suggestion"><summary>Suggest daily amounts from records</summary><p>Review the last seven completed days before using their averages. Only confirm days with complete sales, stock and expense records, including days with no activity.</p>${Array.from(
                     { length: 7 },
                     (_, i) => day(i - 7),
@@ -397,6 +394,7 @@ export function mount(root: HTMLElement) {
     busy = true;
     try {
       await workspace.commit(next);
+      channel?.postMessage('changed');
       if (resetBackup || s.demo !== next.demo || s.business.openingDate !== next.business.openingDate)
         clearBackup();
       s = next;
@@ -411,7 +409,10 @@ export function mount(root: HTMLElement) {
       answer = [];
       render();
     } catch (e) {
-      if (e instanceof WorkspaceConflict) storageBlocked = true;
+      if (e instanceof WorkspaceConflict) {
+        invalidate();
+        return;
+      }
       error = String((e as Error).message || e);
       const feedback = root.querySelector('#feedback');
       if (feedback) feedback.innerHTML = `<div role="alert" class="error">${esc(error)}</div>`;
@@ -466,6 +467,7 @@ export function mount(root: HTMLElement) {
     try {
       if (workspace.protected) await workspace.changePassphrase(password);
       else await workspace.protect(password);
+      channel?.postMessage('changed');
       syncWorkspace();
       error = '';
       notice = 'Workspace encryption saved.';
@@ -473,7 +475,10 @@ export function mount(root: HTMLElement) {
       dirty = false;
       draftGuard.clear();
     } catch (e) {
-      if (e instanceof WorkspaceConflict) storageBlocked = true;
+      if (e instanceof WorkspaceConflict) {
+        invalidate();
+        return;
+      }
       error = (e as Error).message;
     } finally {
       busy = false;
@@ -566,9 +571,13 @@ export function mount(root: HTMLElement) {
     if (event.isTrusted && !document.hidden) lastActivity = Date.now();
   };
   const onVisibility = () => {
+    if (!document.hidden && !workspace.busy) void verify();
     checkIdle();
   };
-  const idleTimer = window.setInterval(checkIdle, 5000);
+  const idleTimer = window.setInterval(() => {
+    checkIdle();
+    if (!channel && !document.hidden && !workspace.busy) void verify();
+  }, 5000);
   const requestPersistence = async () => {
     const status = root.querySelector('#persistence-status');
     if (!status) return;
@@ -694,7 +703,8 @@ export function mount(root: HTMLElement) {
       if (wrapper) wrapper.hidden = !credit;
     }
   };
-  const handler = (event: Event) => {
+  let navigation = 0;
+  const handler = async (event: Event) => {
     const t = (event.target as HTMLElement).closest<HTMLElement>('button');
     if (!t || !root.contains(t)) return;
     const a = t.dataset;
@@ -721,6 +731,7 @@ export function mount(root: HTMLElement) {
       lockWorkspace();
       return;
     }
+    if (a.horizon && workspace.phase === 'ready' && (!(await verify()) || busy || !root.contains(t))) return;
     if (a.horizon) {
       const n = Number(a.horizon);
       if ([7, 30, 90].includes(n)) {
@@ -855,6 +866,13 @@ export function mount(root: HTMLElement) {
       return;
     }
     if (a.tab) {
+      const request = ++navigation;
+      if (
+        a.tab !== 'settings' && a.tab !== 'records' &&
+        workspace.phase === 'ready' &&
+        (!(await verify()) || request !== navigation || busy || !root.contains(t))
+      )
+        return;
       answer = [];
       notice = '';
       error = '';
@@ -999,11 +1017,14 @@ export function mount(root: HTMLElement) {
       render();
     }
   };
-  const submit = (event: Event) => {
+  const submit = async (event: Event) => {
     const form = event.target as HTMLFormElement;
     if (!form.id) return;
     event.preventDefault();
     if (busy) return;
+    if (/^(simulation|assistant-chat|assistant-question|goal-add-.*)$/.test(form.id)) {
+      if (!(await verify()) || busy || !root.contains(form)) return;
+    }
     if (!canDiscard(form.id)) return;
     const f = new FormData(form),
       get = (k: string) => String(f.get(k) ?? ''),
@@ -1042,14 +1063,10 @@ export function mount(root: HTMLElement) {
         void update(createGoal(s, { id: id(), name: get('name'), target: m('target'), created: day() }));
         return;
       } else if (form.id.startsWith('goal-add-') || form.id.startsWith('goal-release-')) {
-        void update(
-          allocate(
-            s,
-            form.dataset.target ?? '',
-            m('amount') * (form.id.startsWith('goal-release-') ? -1 : 1),
-            id(),
-          ),
-        );
+        const amount = m('amount') * (form.id.startsWith('goal-release-') ? -1 : 1);
+        const proposed = allocate(s, form.dataset.target ?? '', amount, id());
+        if (amount > 0 && !confirm(allocationPreview(proposed, amount))) return;
+        void update(proposed);
         return;
       } else if (form.id.startsWith('goal-plan-')) {
         const goalId = form.dataset.target ?? '',
@@ -1337,6 +1354,7 @@ export function mount(root: HTMLElement) {
   void Promise.all([minimumLaunch, workspaceReady]).then(render);
   return () => {
     disposed = true;
+    channel?.close();
     window.clearInterval(idleTimer);
     for (const type of ['pointerdown', 'keydown', 'input', 'touchstart'])
       window.removeEventListener(type, activity, true);

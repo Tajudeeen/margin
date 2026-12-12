@@ -51,3 +51,28 @@ test('reopening a summary keeps repayment links, editable sales and totals',()=>
  assert.equal(debts(edited)[0].remaining,1500);
  assert.throws(()=>correctRecord(next,payment.id,{...payment,linkId:undefined},'Edit'),/linked/);
 });
+
+import {allocate,createGoal} from '../public/modules/engine.js';
+import {allocationPreview} from '../public/modules/savings-view.js';
+import {spendingReview} from '../public/modules/workflow.js';
+
+test('earlier downside warning precedes expected shortage',()=>{
+ const s=ready();
+ Object.assign(s.business,{openingCash:10000000,dailyReceipts:100000,dailyExpenses:100000,dailyStock:0,reserve:0});
+ s.obligations=[{id:'rent',date:day(31),amount:9500000,note:'rent'},{id:'tax',date:day(60),amount:1000000,note:'tax'}];
+ assert.match(decision(s).warning,/day 31 if business slows.*day 60 under expected/);
+});
+
+test('preview shows the new risk before saving and separates earmarks from spendable cash',()=>{
+ const s=ready();
+ Object.assign(s.business,{openingCash:10000000,dailyReceipts:0,dailyExpenses:0,dailyStock:0,reserve:1000000});
+ s.obligations=[{id:'rent',date:day(31),amount:9000000,note:'rent'}];
+ const original=createGoal(s,{id:'g',name:'Expansion',target:5000000,created:day()});
+ const proposed=allocate(original,'g',5000000,'a');
+ assert.equal(decision(original).warning,'');
+ assert.match(allocationPreview(proposed,5000000),/negative on day 31/);
+ const result=spendingReview(proposed,1000000,0,30,20,15);
+ assert.equal(result.immediateCash,9000000);
+ assert.equal(result.earmarked,5000000);
+ assert.equal(result.availableCash,4000000);
+});

@@ -10,7 +10,7 @@ if not tsc: raise SystemExit('Install TypeScript with npm install, or make tsc a
 with tempfile.TemporaryDirectory() as tmp:
     subprocess.run([tsc,'-p',str(root/'tsconfig.preview.json'),'--module','CommonJS','--moduleResolution','Node','--outDir',tmp],check=True,cwd=root)
     modules=[]
-    for name in ['engine','assistant','reports','backup','workspace','workflow','draft-guard','financial-view','records-view','ui']:
+    for name in ['engine','assistant','reports','backup','workspace','workflow','draft-guard','financial-view','records-view','savings-view','ui']:
         code=(pathlib.Path(tmp)/(name+'.js')).read_text()
         if name=='ui':
             mark='data:image/svg+xml;base64,'+base64.b64encode((root/'public/icon.svg').read_bytes()).decode('ascii')

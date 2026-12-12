@@ -46,7 +46,11 @@ Node 22 is recommended. Next.js redirects its homepage to the same canonical PWA
 
 All amounts use integer kobo (NGN). Recorded operating profit = recorded revenue minus known cost of goods sold and operating expenses, before interest and tax. Credit sales increase revenue but not cash; inventory purchases are not automatically the cost of goods sold. Loans are financing, not sales. Owner withdrawals are cash outflows, not operating expenses. Unknown sale costs prevent an exact profit calculation. Missing or unrecorded activity can make all figures incomplete.
 
-A positive 30-day spending check also warns about modeled cash shortages or reserve breaches through day 90 under expected or slower trading. Payments scheduled after day 90 trigger a separate reminder. Neither warning changes the 30-day limit.
+If another tab saves a change, Margin checks the stored workspace and hides outdated advice. Reload the older tab to use the updated records. Finish unsaved edits in one tab before changing another. The browser notification contains no financial data. Spending checks, assistant questions and savings additions also verify the saved snapshot before use.
+
+The spending result separates total cash, earmarked savings and operating cash after a purchase or withdrawal, before bills. Adding savings requires confirmation after a preview of the remaining operating cash, the 30-day downside minimum and any longer-term warning. Canceling leaves the goal unchanged.
+
+A positive 30-day spending check also warns about modeled cash shortages or reserve breaches through day 90 under expected or slower trading, with the earliest risk listed first. Payments scheduled after day 90 trigger a separate reminder. Neither warning changes the 30-day limit.
 
 Reopening a daily summary converts its totals into editable individual entries. Linked repayments stay attached. Use Transaction history to correct the entries and then confirm your balance. To move a repayment, select the correct original credit record and confirm the move.
 

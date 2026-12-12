@@ -44,6 +44,18 @@ export class WorkspaceStore {
     get busy() {
         return this.pending;
     }
+    async isCurrent() {
+        if (this.phaseValue !== 'ready')
+            return false;
+        const snapshot = this.raw;
+        const latest = await this.adapter.read();
+        // A local save or lock may have completed during the read.
+        if (this.phaseValue !== 'ready')
+            return false;
+        if (snapshot !== this.raw)
+            return this.isCurrent();
+        return JSON.stringify(latest) === JSON.stringify(snapshot);
+    }
     async open() {
         if (this.pending)
             throw Error('Workspace operation in progress.');

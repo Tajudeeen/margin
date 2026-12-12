@@ -48,3 +48,14 @@ test('a blocked protected session can still clear decrypted data by locking',asy
 test('locked export returns only current ciphertext and never unlocks or mutates the stored workspace',async()=>{
  const s=sample(),db=memory(s),w=new WorkspaceStore(db.adapter);await w.open();await assert.rejects(w.exportLockedBackup(),/Lock the protected/);await w.protect(password);w.lock();const before=structuredClone(db.data),payload=await w.exportLockedBackup();assert.equal(payload,before.payload);assert.deepEqual(db.data,before);assert.equal(w.phase,'locked');assert.equal(w.state,null);assert.equal(JSON.parse(payload).format,'margin-encrypted-v1');const {decodeBackupFile}=await import('../public/modules/backup.js');assert.deepEqual(await decodeBackupFile(payload,password),s);
 });
+
+test('a second tab detects newer records before making recommendations',async()=>{
+ const db=memory(sample()),a=new WorkspaceStore(db.adapter),b=new WorkspaceStore(db.adapter);
+ await a.open();await b.open();
+ assert.equal(await b.isCurrent(),true);
+ const changed=sample();changed.business.reserve=20000000;
+ await a.commit(changed);
+ assert.equal(await b.isCurrent(),false);
+ assert.equal(await a.isCurrent(),true);
+ await assert.rejects(b.commit(sample()),WorkspaceConflict);
+});

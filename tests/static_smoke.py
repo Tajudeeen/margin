@@ -26,7 +26,7 @@ with tempfile.TemporaryDirectory() as tmp:
                     return response.read(),response.headers.get_content_type()
             for prefix in ('/','/margin/'):
                 html,mime=get(prefix);assert mime=='text/html' and b'./boot.js' in html
-                for asset in ['index.html','boot.js','style.css','modules/ui.js','modules/engine.js','modules/storage.js','modules/workspace.js','modules/workflow.js','modules/draft-guard.js','modules/financial-view.js','modules/assistant.js','modules/reports.js','modules/backup.js','sw.js','manifest.webmanifest','icon.svg']:
+                for asset in ['index.html','boot.js','style.css','modules/records-view.js','modules/ui.js','modules/engine.js','modules/storage.js','modules/workspace.js','modules/workflow.js','modules/draft-guard.js','modules/financial-view.js','modules/assistant.js','modules/reports.js','modules/backup.js','sw.js','manifest.webmanifest','icon.svg']:
                     body,mime=get(prefix+asset);assert body,asset
                     if asset.endswith('.js'): assert mime in ('text/javascript','application/javascript'),(asset,mime)
                 manifest=json.loads(get(prefix+'manifest.webmanifest')[0]);assert manifest['start_url']=='./index.html'

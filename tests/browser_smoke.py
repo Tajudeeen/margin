@@ -44,6 +44,9 @@ try:
         expect(page.get_by_role('heading',name='Close the day')).to_be_visible()
         page.locator('.product-footer [data-tab=home]').click()
         expect(page.locator('.balance')).to_contain_text('260,000')
+        for days in (7,90,30):
+            page.locator(f'[data-horizon="{days}"]').click()
+            expect(page.locator('.runway strong')).to_have_text(f'≥ {days} days')
         def nav(name):
             page.locator(f'.sidebar [data-tab={name}]').click()
         # Footer must follow page content, not remain attached to the viewport.

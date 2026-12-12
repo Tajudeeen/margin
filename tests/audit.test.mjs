@@ -18,3 +18,36 @@ test('correcting a cash payment requires a new commitments review, not just bala
 
 
 test('unconfirmed same-day cash activity requires a new balance check; explicitly later activity does not',()=>{const s=ready();const counted=reconcile(s,cash(s),'count','Counted actual balance');assert.match(counted.business.balanceCheckedAt,/T/);const unclear=appendEntries(counted,[entry('sale')]);assert.equal(unclear.business.balanceReviewRequired,true);assert.equal(decision(unclear),null);const later=appendEntries(counted,[entry('sale')],counted.closes,true);assert(decision(later));assert.equal(appendEntries(counted,[entry('expense',day(-1))],counted.closes,true).business.balanceReviewRequired,true);});
+
+import {reopenClose, debts} from '../public/modules/engine.js';
+import {decisionResults} from '../public/modules/financial-view.js';
+
+test('day 31 rent is visible even on a positive 30-day decision',()=>{
+ const s=ready();
+ Object.assign(s.business,{openingCash:10000000,dailyExpenses:0,dailyReceipts:0,dailyStock:0,reserve:1000000});
+ s.obligations=[{id:'rent',date:day(31),amount:9000000,note:'Rent'}];
+ assert.equal(decision(s,5000000).affordable,true);
+ assert.match(decisionResults(s,5000000,0,7,0,0).split('<details')[0],/negative on day 31/);
+ s.obligations[0].date=day(91);
+ assert.match(decision(s).warning,/beyond day 90/);
+ s.obligations=[];
+ assert.equal(decision(s).warning,'');
+});
+
+test('reopening a summary keeps repayment links, editable sales and totals',()=>{
+ let s=recordClose(ready(),{id:'close',date:day(),cashSales:1000,creditSales:2000,stock:500,expenses:50,withdrawal:0,cost:1500});
+ const sale=debts(s)[0];
+ const payment={id:'paid',kind:'collection',amount:1000,linkId:sale.id,date:day(),note:'paid'};
+ s=appendEntries(s,[payment]);
+ const next=reopenClose(s,'close');
+ assert.equal(cash(next),cash(s));
+ assert.deepEqual(profit(next),profit(s));
+ assert.equal(debts(next)[0].remaining,1000);
+ assert.equal(next.closes.length,0);
+ assert.equal(s.closes.length,1);
+ assert.ok(next.business.balanceReviewRequired);
+ const row=next.entries.find(e=>e.id===sale.id);
+ const edited=correctRecord(next,row.id,{...row,amount:2500},'Correct total');
+ assert.equal(debts(edited)[0].remaining,1500);
+ assert.throws(()=>correctRecord(next,payment.id,{...payment,linkId:undefined},'Edit'),/linked/);
+});

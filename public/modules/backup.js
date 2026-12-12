@@ -20,7 +20,17 @@ export function decodeBackup(text) {
     return validateState(value);
 }
 export function backupSummary(state) {
-    return { name: state.business.name, demo: state.demo, records: state.entries.length, commitments: state.obligations.length, goals: (state.goals ?? []).length, closes: (state.closes ?? []).length, corrections: (state.corrections ?? []).length, cash: cash(state), earmarked: earmarked(state) };
+    return {
+        name: state.business.name,
+        demo: state.demo,
+        records: state.entries.length,
+        commitments: state.obligations.length,
+        goals: (state.goals ?? []).length,
+        closes: (state.closes ?? []).length,
+        corrections: (state.corrections ?? []).length,
+        cash: cash(state),
+        earmarked: earmarked(state),
+    };
 }
 // A backup may be stale even if it was saved today. Restore the records faithfully,
 // but require a fresh cash confirmation and review of commitments before new decisions.
@@ -37,24 +47,61 @@ export function prepareRestoredState(state) {
 const ENCRYPTED_FORMAT = 'margin-encrypted-v1';
 const KDF_ITERATIONS = 600_000;
 const encoder = new TextEncoder();
-export const BACKUP_FILE_LIMIT = Math.ceil((BACKUP_LIMIT + 16) * 4 / 3) + 4096;
-function cryptoProvider() { if (!globalThis.crypto?.subtle)
-    throw Error('Encrypted backups require a secure browser context (HTTPS or localhost).'); return globalThis.crypto; }
-function passwordBytes(password) { if (typeof password !== 'string' || password.length < 12 || password.length > 1024)
-    throw Error('Use a backup passphrase of 12 to 1024 characters.'); return encoder.encode(password); }
-function base64(bytes) { let text = ''; for (let i = 0; i < bytes.length; i += 8192)
-    text += String.fromCharCode(...bytes.subarray(i, i + 8192)); return btoa(text); }
-function unbase64(value, limit) { if (typeof value !== 'string' || value.length > Math.ceil(limit / 3) * 4 || value.length % 4 !== 0 || !/^[A-Za-z0-9+/]*={0,2}$/.test(value))
-    throw Error('Invalid encrypted backup.'); let raw; try {
-    raw = atob(value);
+export const BACKUP_FILE_LIMIT = Math.ceil(((BACKUP_LIMIT + 16) * 4) / 3) + 4096;
+function cryptoProvider() {
+    if (!globalThis.crypto?.subtle)
+        throw Error('Encrypted backups require a secure browser context (HTTPS or localhost).');
+    return globalThis.crypto;
 }
-catch {
-    throw Error('Invalid encrypted backup.');
-} if (raw.length > limit)
-    throw Error('Invalid encrypted backup.'); const bytes = new Uint8Array(raw.length); for (let i = 0; i < raw.length; i++)
-    bytes[i] = raw.charCodeAt(i); return bytes; }
-async function backupKey(password, salt) { const subtle = cryptoProvider().subtle; const key = await subtle.importKey('raw', passwordBytes(password), 'PBKDF2', false, ['deriveKey']); return subtle.deriveKey({ name: 'PBKDF2', hash: 'SHA-256', salt, iterations: KDF_ITERATIONS }, key, { name: 'AES-GCM', length: 256 }, false, ['encrypt', 'decrypt']); }
-export async function encodeEncryptedBackup(state, password) { const plaintext = encoder.encode(encodeBackup(state)); const c = cryptoProvider(); const salt = c.getRandomValues(new Uint8Array(16)), iv = c.getRandomValues(new Uint8Array(12)); const key = await backupKey(password, salt); const encrypted = await c.subtle.encrypt({ name: 'AES-GCM', iv, additionalData: encoder.encode(ENCRYPTED_FORMAT) }, key, plaintext); return JSON.stringify({ format: ENCRYPTED_FORMAT, salt: base64(salt), iv: base64(iv), ciphertext: base64(new Uint8Array(encrypted)) }); }
+function passwordBytes(password) {
+    if (typeof password !== 'string' || password.length < 12 || password.length > 1024)
+        throw Error('Use a backup passphrase of 12 to 1024 characters.');
+    return encoder.encode(password);
+}
+function base64(bytes) {
+    let text = '';
+    for (let i = 0; i < bytes.length; i += 8192)
+        text += String.fromCharCode(...bytes.subarray(i, i + 8192));
+    return btoa(text);
+}
+function unbase64(value, limit) {
+    if (typeof value !== 'string' ||
+        value.length > Math.ceil(limit / 3) * 4 ||
+        value.length % 4 !== 0 ||
+        !/^[A-Za-z0-9+/]*={0,2}$/.test(value))
+        throw Error('Invalid encrypted backup.');
+    let raw;
+    try {
+        raw = atob(value);
+    }
+    catch {
+        throw Error('Invalid encrypted backup.');
+    }
+    if (raw.length > limit)
+        throw Error('Invalid encrypted backup.');
+    const bytes = new Uint8Array(raw.length);
+    for (let i = 0; i < raw.length; i++)
+        bytes[i] = raw.charCodeAt(i);
+    return bytes;
+}
+async function backupKey(password, salt) {
+    const subtle = cryptoProvider().subtle;
+    const key = await subtle.importKey('raw', passwordBytes(password), 'PBKDF2', false, ['deriveKey']);
+    return subtle.deriveKey({ name: 'PBKDF2', hash: 'SHA-256', salt, iterations: KDF_ITERATIONS }, key, { name: 'AES-GCM', length: 256 }, false, ['encrypt', 'decrypt']);
+}
+export async function encodeEncryptedBackup(state, password) {
+    const plaintext = encoder.encode(encodeBackup(state));
+    const c = cryptoProvider();
+    const salt = c.getRandomValues(new Uint8Array(16)), iv = c.getRandomValues(new Uint8Array(12));
+    const key = await backupKey(password, salt);
+    const encrypted = await c.subtle.encrypt({ name: 'AES-GCM', iv, additionalData: encoder.encode(ENCRYPTED_FORMAT) }, key, plaintext);
+    return JSON.stringify({
+        format: ENCRYPTED_FORMAT,
+        salt: base64(salt),
+        iv: base64(iv),
+        ciphertext: base64(new Uint8Array(encrypted)),
+    });
+}
 // Plain JSON remains supported for existing backups. Authentication must succeed
 // before the decoded data can be validated or shown in the restore review.
 export async function decodeBackupFile(text, password = '') {

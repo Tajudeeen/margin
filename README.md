@@ -46,6 +46,10 @@ Node 22 is recommended. Next.js redirects its homepage to the same canonical PWA
 
 All amounts use integer kobo (NGN). Recorded operating profit = recorded revenue minus known cost of goods sold and operating expenses, before interest and tax. Credit sales increase revenue but not cash; inventory purchases are not automatically the cost of goods sold. Loans are financing, not sales. Owner withdrawals are cash outflows, not operating expenses. Unknown sale costs prevent an exact profit calculation. Missing or unrecorded activity can make all figures incomplete.
 
+A positive 30-day spending check also warns about modeled cash shortages or reserve breaches through day 90 under expected or slower trading. Payments scheduled after day 90 trigger a separate reminder. Neither warning changes the 30-day limit.
+
+Reopening a daily summary converts its totals into editable individual entries. Linked repayments stay attached. Use Transaction history to correct the entries and then confirm your balance. To move a repayment, select the correct original credit record and confirm the move.
+
 The 90-day view is exploratory; the reserve and savings allocation policy still uses 30 days. Longer forecasts assume unchanged daily activity and known commitments, so uncertainty increases with horizon. Forecasts use user-reviewed daily cash receipts, stock purchases, expenses and scheduled obligations. Payments are modeled before receipts; day zero covers remaining commitments today. The default conservative scenario reduces receipts by 20% and raises daily stock costs by 15%. Surplus is the minimum projected headroom above the reserve in both expected and default stress cases after excluding virtual goal earmarks. Missing data, stale real-business balance confirmations, unreviewed commitments or overdue obligations can block spending estimates. The forecast is a scenario, not a prediction or guarantee. Loans require manual repayment scheduling. Forecast assumptions are not statistically backtested.
 
 ## Optional Groq AI (restricted testers only)

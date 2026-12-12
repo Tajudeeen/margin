@@ -80,7 +80,7 @@ test('launch waits at least 1.5 seconds and until storage is ready',()=>{
 
 test('shared palette, labelled settings and mobile disclosure navigation',()=>{
  const ui=read('src/ui.ts'),css=read('public/style.css');
- assert.doesNotMatch(ui,/class="settings-shortcut"/);assert.doesNotMatch(css,/\.settings-shortcut\{/);assert.doesNotMatch(ui,/class="avatar"/);assert.match(ui,/<details class="mobile-menu">/);assert.match(ui,/key!=='Escape'/);assert.match(css,/\.hero\{background:var\(--margin-gradient\)/);assert.match(css,/\.launch-screen\{[^}]*background:var\(--margin-gradient\)/);assert.match(css,/\.product-footer\{[^}]*background:var\(--margin-gradient\)/);
+ assert.doesNotMatch(ui,/class="settings-shortcut"/);assert.doesNotMatch(css,/\.settings-shortcut\{/);assert.doesNotMatch(ui,/class="avatar"/);assert.match(ui,/<details class="mobile-menu">/);assert.match(ui,/key\s*!==\s*'Escape'/);assert.match(css,/\.hero\{background:var\(--margin-gradient\)/);assert.match(css,/\.launch-screen\{[^}]*background:var\(--margin-gradient\)/);assert.match(css,/\.product-footer\{[^}]*background:var\(--margin-gradient\)/);
 });
 
 
@@ -90,5 +90,5 @@ test('phone navigation remains visible and accessible while larger screens keep 
 
 
 test('simple onboarding defers assumptions without assuming a zero reserve',()=>{
- const ui=read('src/ui.ts'),engine=read('src/engine.ts');const setup=ui.slice(ui.indexOf('const setup='),ui.indexOf('const assistantPanel='));assert.match(setup,/Business name/);assert.match(setup,/Cash in hand/);assert.doesNotMatch(setup,/field\('Minimum emergency reserve/);assert.match(ui,/reserveReviewed:false/);assert.match(engine,/b\.reserveReviewed===false/);assert.match(ui,/class="guided-tasks"/);
+ const ui=read('src/ui.ts'),engine=read('src/engine.ts');const setup =ui.slice(ui.indexOf('const setup ='),ui.indexOf('const assistantPanel ='));assert.match(setup,/Business name/);assert.match(setup,/Cash in hand/);assert.doesNotMatch(setup,/field\('Minimum emergency reserve/);assert.match(ui,/reserveReviewed:\s*false/);assert.match(engine,/b\.reserveReviewed\s*===\s*false/);assert.match(ui,/class="guided-tasks"/);
 });

@@ -1,5 +1,14 @@
 import { forecast, type State } from './engine.js';
 import { spendingReview } from './workflow.js';
+export const displayDate = (date: string) =>
+  date
+    ? new Date(date + 'T12:00:00Z').toLocaleDateString('en-GB', {
+        day: 'numeric',
+        month: 'short',
+        year: 'numeric',
+        timeZone: 'UTC',
+      })
+    : 'None';
 export const esc = (x: unknown) =>
   String(x ?? '').replace(
     /[&<>"']/g,
@@ -22,7 +31,8 @@ export const chart = (s: State, horizon: number, drop = 0, rise = 0, purchase = 
   const all = [...a.points, ...b.points].flatMap((p) => [p.balance, p.minimum]);
   const lo = Math.min(0, ...all, s.business.reserve),
     hi = Math.max(1, ...all, s.business.reserve);
-  const x = (i: number) => 45 + (i / horizon) * 550,
+  const tick = new Intl.NumberFormat('en-US', { notation: 'compact', maximumSignificantDigits: 3 });
+  const x = (i: number) => 78 + (i / horizon) * 504,
     y = (v: number) => 190 - ((v - lo) / (hi - lo)) * 154;
   const line = (ps: typeof a.points, key: 'balance' | 'minimum' = 'balance') =>
     ps.map((p, i) => `${x(i)},${y(p[key])}`).join(' ');
@@ -31,11 +41,11 @@ export const chart = (s: State, horizon: number, drop = 0, rise = 0, purchase = 
   ]
     .map((i) => {
       const v = lo + ((hi - lo) * i) / 3;
-      return `<line x1="45" x2="595" y1="${y(v)}" y2="${y(v)}" stroke="currentColor" opacity=".1"/><text x="38" y="${y(v) + 4}" text-anchor="end">${Math.round(v / 100000)}k</text>`;
+      return `<line x1="78" x2="582" y1="${y(v)}" y2="${y(v)}" stroke="currentColor" opacity=".1"/><text x="70" y="${y(v) + 4}" text-anchor="end">${tick.format(v / 100)}</text>`;
     })
     .join(
       '',
-    )}<polygon points="45,190 ${line(a.points)} 595,190" fill="url(#fill)"/><line x1="45" x2="595" y1="${y(s.business.reserve)}" y2="${y(s.business.reserve)}" stroke="#c0783c" stroke-dasharray="5 5"/><polyline points="${line(a.points)}" stroke="#46755b" stroke-width="3" fill="none" stroke-linejoin="round"/><polyline points="${line(b.points)}" stroke="#7962ad" stroke-width="2.5" fill="none" stroke-dasharray="5 4"/><polyline points="${line(b.points, 'minimum')}" stroke="#b05b36" stroke-width="2" fill="none" stroke-dasharray="2 3"/>${[0, Math.round(horizon / 2), horizon].map((i) => `<text x="${x(i)}" y="214" text-anchor="middle">${i === 0 ? 'Today' : 'Day ' + i}</text>`).join('')}</svg><div class="legend"><span><i class="dot green"></i>Expected</span><span><i class="dot purple"></i>Stress closing</span><span><i class="dot low"></i>Stress daily low</span><span><i class="dot orange"></i>Reserve</span></div><details class="chart-summary"><summary>Read the chart as numbers</summary><div class="statline">Expected closing money <b>${money(a.closing)}</b></div><div class="statline">Lowest expected balance <b>${money(a.minimum)}</b></div><div class="statline">Lowest balance if business slows <b>${money(b.minimum)}</b></div><div class="statline">Emergency money target <b>${money(s.business.reserve)}</b></div></details>`;
+    )}<polygon points="78,190 ${line(a.points)} 582,190" fill="url(#fill)"/><line x1="78" x2="582" y1="${y(s.business.reserve)}" y2="${y(s.business.reserve)}" stroke="#c0783c" stroke-dasharray="5 5"/><polyline points="${line(a.points)}" stroke="#46755b" stroke-width="3.5" fill="none" stroke-linejoin="round"/><circle cx="582" cy="${y(a.closing)}" r="5" fill="#46755b" stroke="white" stroke-width="2"/><polyline points="${line(b.points)}" stroke="#7962ad" stroke-width="2.5" fill="none" stroke-dasharray="5 4"/><polyline points="${line(b.points, 'minimum')}" stroke="#b05b36" stroke-width="2" fill="none" stroke-dasharray="2 3"/>${[0, Math.round(horizon / 2), horizon].map((i) => `<text x="${x(i)}" y="214" text-anchor="middle">${i === 0 ? 'Today' : 'Day ' + i}</text>`).join('')}</svg><div class="legend"><span><i class="dot green"></i>Expected</span><span><i class="dot purple"></i>Stress closing</span><span><i class="dot low"></i>Stress daily low</span><span><i class="dot orange"></i>Reserve</span></div><details class="chart-summary"><summary>Read the chart as numbers</summary><div class="statline">Expected closing money <b>${money(a.closing)}</b></div><div class="statline">Lowest expected balance <b>${money(a.minimum)}</b></div><div class="statline">Lowest balance if business slows <b>${money(b.minimum)}</b></div><div class="statline">Emergency money target <b>${money(s.business.reserve)}</b></div></details>`;
 };
 
 export const warningPanel = (warning?: string) =>

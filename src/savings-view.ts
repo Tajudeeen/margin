@@ -7,7 +7,7 @@ import {
   operatingCash,
   type State,
 } from './engine.js';
-import { esc, money, field, val, warningPanel } from './financial-view.js';
+import { displayDate, esc, money, field, val, warningPanel } from './financial-view.js';
 export function allocationPreview(next: State, amount: number) {
   const result = decision(next);
   if (!result) throw Error('Review the forecast before setting money aside.');
@@ -40,7 +40,7 @@ export const goalsPanel = (s: State, projection: { goalId: string; monthly: numb
       .reverse()
       .map(
         (a) =>
-          `<div class="transaction"><div class="txtext"><b>${esc((s.goals ?? []).find((g) => g.id === a.goalId)?.name)}</b><small>${a.date} · ${a.amount > 0 ? 'Earmarked' : 'Released'}</small></div><b>${money(Math.abs(a.amount))}</b></div>`,
+          `<div class="transaction"><div class="txtext"><b>${esc((s.goals ?? []).find((g) => g.id === a.goalId)?.name)}</b><small>${displayDate(a.date)} · ${a.amount > 0 ? 'Earmarked' : 'Released'}</small></div><b>${money(Math.abs(a.amount))}</b></div>`,
       )
       .join('') || '<p class="muted">No virtual allocations yet.</p>'
   }</article></div>`;

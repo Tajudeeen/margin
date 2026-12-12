@@ -35,7 +35,13 @@ try:
         expect(page.locator('.launch-screen')).to_be_visible()
         expect(page.get_by_role('heading', name='Know before you spend.')).to_be_visible()
         assert time.monotonic() - started >= 1.45, 'Splash dismissed before minimum display duration'
+        expect(page.locator('#restore-password')).to_be_hidden()
+        page.locator('.restore-box summary').click()
+        expect(page.locator('#restore-password')).to_be_visible()
+        page.locator('#trial').press('End')
+        expect(page.locator('#trial-result')).to_contain_text('48,250.00 over')
         page.get_by_role('button', name='Explore sample business').click()
+        expect(page.locator('.capacity-value')).to_contain_text('101,750.00')
         expect(page.locator('.balance')).to_contain_text('260,000')
         expect(page.locator('.sidebar .brand-mark')).to_be_visible()
         expect(page.locator('.launch-screen')).to_have_count(0)
@@ -240,6 +246,8 @@ try:
                     expect(page.locator('.sidebar')).to_be_hidden()
                     expect(page.locator('.mobile-menu')).to_be_hidden()
                     expect(page.locator('.phone-nav')).to_be_visible()
+                    if section in ('assistant','settings'):
+                        page.locator('.phone-nav summary').click()
                     page.locator(f'.phone-nav [data-tab={section}]').click()
                     expect(page.locator(f'.phone-nav [data-tab={section}]')).to_have_attribute('aria-current','page')
                 elif width <= 900:

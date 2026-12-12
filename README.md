@@ -35,10 +35,10 @@ Node 22 is recommended. Next.js redirects its homepage to the same canonical PWA
 
 ## Features
 
-- Overview: actual recorded cash, seven-day recorded profit, cash runway, protected reserve, modeled surplus, commitments, 7-, 30- and 90-day charts and quick-entry shortcuts.
+- Overview: estimated 30-day spending capacity, actual recorded cash, seven-day recorded profit, cash runway, protected reserve, commitments, 7-, 30- and 90-day charts and quick-entry shortcuts.
 - Records: individual entries or daily summaries, debt settlements linked to the original records, scheduled payments, corrections, search, date-range reports and CSV export.
 - Decisions: test extra stock purchases or owner withdrawals against expected cash flow and customizable downside assumptions. No real payment occurs.
-- Reserves: define minimum emergency liquidity, create virtual savings goals, earmark or release funds, and estimate time to target using fixed contributions.
+- Savings: define minimum emergency liquidity, create virtual savings goals, earmark or release funds, and estimate time to target using fixed contributions.
 - Assistant: constrained English and Nigerian Pidgin transaction parsing with explicit confirmation; supported plain-language questions route to the same deterministic engine. Unknown questions are not guessed. Manual workflows never depend on AI.
 - Settings: edit assumptions, confirm known commitments, reconcile actual balance, export backups and review a restore before replacing the workspace. Restored real-business data requires new balance and commitments checks.
 

@@ -1,3 +1,4 @@
+import { quickSheet, quickLabels, quickEntry, completedEntries, undoEntries, guide, finishGuide, paymentRow, todayPanel, capacityHelp, } from './daily.js';
 import { debtPanel, closePanel } from './records-view.js';
 import { BACKUP_FILE_LIMIT, encodeBackup, encodeEncryptedBackup, decodeBackupFile, backupSummary, prepareRestoredState, } from './backup.js';
 import { report, reportCsv } from './reports.js';
@@ -150,7 +151,7 @@ export function mount(root) {
         if (!issues.length)
             return '';
         const has = (...codes) => issues.some((i) => codes.includes(i.code));
-        return `<article class="card next-steps"><span class="eyebrow">YOUR NEXT STEPS</span><h2>Get ready to check what you can afford</h2><p>Keep recording money as usual. Complete these checks to unlock reliable estimates.</p><div class="guided-tasks">${has('reserve') ? '<button class="secondary" data-tab="reserves" data-focus="reserve">Choose emergency money →</button>' : ''}${has('receipts', 'stock', 'expenses') ? '<button class="secondary" data-tab="settings" data-focus="business">Tell us your usual sales and expenses →</button>' : ''}${has('commitments', 'missing_due', 'overdue', 'unlinked')
+        return `<article class="card next-steps"><span class="eyebrow">YOUR NEXT STEPS</span><h2>Get ready to check what you can afford</h2><p>Complete the missing checks below. You can keep recording money while you do this.</p>${has('reserve', 'receipts', 'stock', 'expenses', 'commitments') ? '<button class="primary" data-guide>Guide me through my forecast →</button>' : ''}<div class="guided-tasks">${has('reserve') ? '<button class="secondary" data-tab="reserves" data-focus="reserve">Choose emergency money →</button>' : ''}${has('receipts', 'stock', 'expenses') ? '<button class="secondary" data-tab="settings" data-focus="business">Tell us your usual sales and expenses →</button>' : ''}${has('commitments', 'missing_due', 'overdue', 'unlinked')
             ? `<button class="secondary" data-tab="records" data-focus="${esc(has('missing_due', 'unlinked')
                 ? 'money-owed'
                 : paymentTarget(s, commitments(s)
@@ -158,7 +159,7 @@ export function mount(root) {
                     .sort((a, b) => a.date.localeCompare(b.date))[0]?.id))}">Review upcoming payments →</button>`
             : ''}${has('commitments') ? '<button class="secondary" data-tab="settings" data-focus="business">Confirm your payment list →</button>' : ''}${has('unconfirmed_balance', 'review_balance', 'stale_balance') ? '<button class="secondary" data-tab="settings" data-focus="reconcile">Confirm your actual balance →</button>' : ''}</div><details><summary>Why are estimates unavailable?</summary><ul class="action-list">${issues.map((i) => `<li>${esc(i.message)}</li>`).join('')}</ul><small>Estimates depend on complete records and accurate inputs.</small></details></article>`;
     };
-    const setup = () => `<article class="card onboarding"><span class="eyebrow">GET STARTED</span><h2>Tell us about your business</h2><p>You only need your business name and the money you have available today.</p><form id="setup">${field('Business name', 'name', '', 'text', 'required maxlength="100"')}<div class="setup-money"><h3>How much money is in your business?</h3><small>Exclude personal money. Enter 0 if there is no cash or bank balance.</small>${field('Cash in hand (₦)', 'cash', '', 'number', 'required')}${field('Business money in the bank (₦)', 'bank', '', 'number', 'required')}</div><button class="primary">Create business</button><button class="secondary" type="button" data-setup-cancel>Cancel</button></form><small>Margin will help you set emergency money, review upcoming payments and estimate your usual sales and expenses after setup.${initialized ? ' This replaces the current business only after you save.' : ''}</small></article>`;
+    const setup = () => `<article class="card onboarding"><span class="eyebrow">STEP 1 OF 5 · START WITH CASH</span><h2>Tell us about your business</h2><p>You only need your business name and the money you have available today.</p><form id="setup">${field('Business name', 'name', '', 'text', 'required maxlength="100"')}<div class="setup-money"><h3>How much money is in your business?</h3><small>Exclude personal money. Enter 0 if there is no cash or bank balance.</small>${field('Cash in hand (₦)', 'cash', '', 'number', 'required')}${field('Business money in the bank (₦)', 'bank', '', 'number', 'required')}</div><button class="primary">Create business</button><button class="secondary" type="button" data-setup-cancel>Cancel</button></form><small>After saving, choose “Guide me through my forecast” to finish now or come back later.${initialized ? ' This replaces the current business only after you save.' : ''}</small></article>`;
     const assistantPanel = () => `<div class="bottom-grid"><article class="card"><span class="eyebrow">QUICK ENTRY</span><h2>Tell Margin what happened</h2><p class="muted">Use explicit amounts and distinguish cash sales from credit sales. Local interpretation works offline and never sends your text anywhere.</p><form id="assistant-draft"><label>Business activity<textarea name="text" required maxlength="1500" rows="5" placeholder="Cash sales 45k, buy market 20k, carry 5k go house">${esc(assistantText)}</textarea></label>${field('Transaction date', 'date', draftDate, 'date', `required min="${s.business.openingDate}" max="${day()}"`)}<button class="primary" name="mode" value="local">Review transactions</button><details><summary>Optional AI for invited testers</summary><p class="muted">Your entered text will be sent to the configured AI provider. Do not include names, account numbers or private identifiers. Your stored ledger is not sent. This option requires a server configured by the operator.</p><label>Assistant access token<input type="password" name="token" autocomplete="off"></label><label class="check"><input type="checkbox" name="consent"> I agree to send this text to the AI provider.</label><button class="secondary" name="mode" value="remote">Review with AI</button></details></form></article><article class="card"><span class="eyebrow">REVIEW BEFORE SAVING</span><h2>Transaction draft</h2>${draft ? `<p class="muted">${esc(draftOrigin)} · ${esc(draftDate)} · Nothing has been saved.</p>${draft.issues.length ? `<div class="error" role="alert"><b>Clarification needed</b><ul class="action-list">${draft.issues.map((i) => `<li>${esc(i)}</li>`).join('')}</ul></div>` : ''}<form id="assistant-confirm">${draft.rows.map((r, i) => `<fieldset class="draft-row"><legend>Transaction ${i + 1}</legend><label>What happened?<select name="kind-${i}">${assistantKinds.map((k) => `<option value="${k}" ${r.kind === k ? 'selected' : ''}>${esc(kinds[k])}</option>`).join('')}</select></label>${field('Amount (₦)', 'amount-' + i, val(r.amount), 'number', 'required')}${field('Short note', 'note-' + i, r.note, 'text', 'maxlength="200"')}<div class="draft-cost" data-draft-cost="${i}">${field('Cost of the goods sold (optional)', 'cost-' + i, val(r.cost ?? null))}</div></fieldset>`).join('') || '<p>No supported transactions found.</p>'}<div class="statline">Draft cash movement <b id="draft-movement" aria-live="polite" aria-atomic="true">${money(draftCashChange(draft))}</b></div><p class="muted">Credit sales do not increase cash. Missing sale costs leave exact profit unavailable. Edit the type, amount or note if needed. If Margin flags an ambiguity, clarify the original description first. Do not submit records already entered manually.</p>${afterCountField()}<label class="check"><input type="checkbox" name="confirmed" required> I verified these amounts, categories and date, and these records are not duplicates.</label><button class="primary" ${draft.issues.length || !draft.rows.length ? 'disabled' : ''}>Save confirmed transactions</button><button type="button" class="secondary" data-clear-draft>Discard draft</button></form>` : '<p class="muted">Enter a description to review the interpreted records here.</p>'}</article><article class="card"><span class="eyebrow">BUSINESS ANSWERS</span><h2>Ask about your business</h2><p class="muted">Answers come from your current records and the financial engine, not AI-generated numbers.</p><form id="assistant-chat"><label>Ask a question<input name="question" type="text" maxlength="300" required value="${esc(questionText)}" placeholder="Can I restock with 50k?"></label><button class="primary">Ask Margin</button><small>Try “Am I making a profit?” or “How much can I save?” Supported questions only; no external AI needed.</small></form><details><summary>Choose a question instead</summary><form id="assistant-question"><label>What do you want to know?<select name="topic">${[
         ['cash', 'How long can my business survive?'],
         ['profit', 'Am I making a profit?'],
@@ -174,11 +175,45 @@ export function mount(root) {
     function invalidate() {
         if (disposed || stale)
             return;
+        keepDraft();
         stale = true;
         storageBlocked = true;
         root.innerHTML =
             '<main class="welcome"><article class="card"><h1>Reload your workspace</h1><p role="alert">This workspace changed in another tab or could not be verified. Reload for current balances and spending advice. Unsaved changes will be lost.</p><button class="primary" type="button">Reload workspace</button></article></main>';
         root.querySelector('button').onclick = () => location.reload();
+        if (recovery && !workspace.protected) {
+            root.querySelector('[role=alert]').textContent =
+                'This workspace changed in another tab or could not be verified. Review your quick entry against the latest records before saving. A full reload discards this draft.';
+            const recover = document.createElement('button');
+            recover.className = 'secondary';
+            recover.textContent = 'Refresh and review quick entry';
+            root.querySelector('article').append(recover);
+            recover.onclick = async () => {
+                recover.disabled = true;
+                const old = s.business;
+                try {
+                    await workspace.open();
+                    if (!workspace.state ||
+                        workspace.state.business.name !== old.name ||
+                        workspace.state.business.openingDate !== old.openingDate ||
+                        workspace.state.demo !== s.demo)
+                        throw Error();
+                    syncWorkspace();
+                    tab = 'home';
+                    undoIds = [];
+                    error = notice = '';
+                    editing = null;
+                    dirty = false;
+                    draftGuard.clear();
+                    stale = false;
+                    render();
+                    resumeDraft();
+                }
+                catch {
+                    recover.textContent = 'Could not match workspace. Reload to continue.';
+                }
+            };
+        }
     }
     async function verify() {
         if (stale || disposed || workspace.phase !== 'ready')
@@ -207,7 +242,7 @@ export function mount(root) {
         }
         if (restoreDraft) {
             const incoming = backupSummary(restoreDraft), current = initialized ? backupSummary(s) : null;
-            root.innerHTML = `<main class="welcome"><div class="brand welcome-brand"><img class="logo brand-mark" src="./icon.svg" alt="" width="42" height="42"><span>margin<span class="branddot">.</span></span></div><article class="card onboarding backup-review"><span class="eyebrow">DATA RECOVERY</span><h2>Review your backup</h2>${error ? `<div role="alert" class="error">${esc(error)}</div>` : ''}<p>This file has passed Margin's validation. Restoring it replaces the current workspace, not just matching transactions.</p><div class="statline">Business <b>${esc(incoming.name)}</b></div><div class="statline">Workspace type <b>${incoming.demo ? 'Sample business' : 'Real business'}</b></div><div class="statline">Recorded cash <b>${money(incoming.cash)}</b></div><div class="statline">Transactions <b>${incoming.records}</b></div><div class="statline">Commitments <b>${incoming.commitments}</b></div><div class="statline">Savings goals <b>${incoming.goals}</b></div><div class="statline">Earmarked funds <b>${money(incoming.earmarked)}</b></div>${current ? `<p class="error">Your current workspace (${esc(current.name)}, ${current.records} records) will be replaced. Export it first if you need to keep it.</p><button class="secondary" data-export>Export current workspace</button>` : ''}${!incoming.demo ? '<p class="muted">After restoring, reconcile your actual balance and review future payments before checking spending decisions.</p>' : ''}<div class="actions"><button class="primary" data-confirm-restore ${storageBlocked ? 'disabled' : ''}>Restore this backup</button><button class="secondary" data-cancel-restore>Cancel restore</button></div></article></main>`;
+            root.innerHTML = `<main class="welcome"><div class="brand welcome-brand"><img class="logo brand-mark" src="./icon.svg" alt="" width="42" height="42"><span>margin<span class="branddot">.</span></span></div><article class="card onboarding backup-review"><span class="eyebrow">DATA RECOVERY</span><h2>Review your backup</h2>${error ? `<div role="alert" class="error">${esc(error)}</div>` : ''}<p>This file has passed Margin's validation. Restoring it replaces the current workspace, not just matching transactions.</p><div class="statline">Business <b>${esc(incoming.name)}</b></div><div class="statline">Workspace type <b>${incoming.demo ? 'Sample business' : 'Real business'}</b></div><div class="statline">Recorded cash <b>${money(incoming.cash)}</b></div><div class="statline">Transactions <b>${incoming.records}</b></div><div class="statline">Commitments <b>${incoming.commitments}</b></div><div class="statline">Savings goals <b>${incoming.goals}</b></div><div class="statline">Money set aside <b>${money(incoming.earmarked)}</b></div>${current ? `<p class="error">Your current workspace (${esc(current.name)}, ${current.records} records) will be replaced. Export it first if you need to keep it.</p><button class="secondary" data-export>Export current workspace</button>` : ''}${!incoming.demo ? '<p class="muted">After restoring, reconcile your actual balance and review future payments before checking spending decisions.</p>' : ''}<div class="actions"><button class="primary" data-confirm-restore ${storageBlocked ? 'disabled' : ''}>Restore this backup</button><button class="secondary" data-cancel-restore>Cancel restore</button></div></article></main>`;
             return;
         }
         if (!initialized) {
@@ -224,10 +259,10 @@ export function mount(root) {
         const main = onboarding
             ? setup()
             : tab === 'home'
-                ? `<div class="overview-grid"><article class="hero capacity"><div class="hero-top"><span>Estimated spending capacity · 30 days</span><span class="status">${d?.warning ? 'Review future payments' : status(d?.stress ?? null)}</span></div><div class="capacity-value">${d ? money(d.surplus) : 'Complete your plan'}</div><p>${d ? 'After scheduled payments, savings and emergency money.' : 'Add your usual costs and review payments to see an estimate.'}</p>${warningPanel(d?.warning)}<div class="hero-bottom"><div><small>Total cash</small><b class="balance">${money(cash(s))}</b></div><div><small>Emergency money</small><b>${b.reserveReviewed === false ? 'Not set' : money(b.reserve)}</b></div>${earmarked(s) ? `<div><small>Earmarked</small><b>${money(earmarked(s))}</b></div>` : ''}</div><div class="actions"><button data-tab="decisions" class="primary">Can I afford this? ${icon('arrow')}</button><button data-close class="glass">${icon('plus')} Close today</button></div></article><article class="card insight"><span class="eyebrow">NEXT PAYMENT</span><h2>${next ? esc(next.note) : 'No upcoming payment recorded'}</h2><strong class="big">${next ? money(next.amount) : '—'}</strong><p>${next ? 'Due ' + (next.date ? displayDate(next.date) : 'date needed') : 'Add expected one-off payments for a better forecast.'}</p><button class="textbutton" data-tab="records" data-focus="${esc(paymentTarget(s, next?.id))}">Review payments ${icon('arrow')}</button><details class="outlook"><summary>Forecast details</summary><p>${d ? 'Estimates are based on the numbers you provided.' : 'Follow the steps below to check what you can afford.'} Last recorded activity: ${displayDate(s.entries
+                ? `<div class="overview-grid"><article class="hero capacity"><div class="hero-top"><span>Estimated spending capacity · 30 days</span><span class="status">${d?.warning ? 'Review future payments' : status(d?.stress ?? null)}</span></div><div class="capacity-value">${d ? money(d.surplus) : 'Complete your plan'}</div><p>${d ? 'After scheduled payments, savings and emergency money.' : 'Add your usual costs and review payments to see an estimate.'}</p>${warningPanel(d?.warning)}<div class="hero-bottom"><div><small>Total cash</small><b class="balance">${money(cash(s))}</b></div><div><small>Emergency money</small><b>${b.reserveReviewed === false ? 'Not set' : money(b.reserve)}</b></div>${earmarked(s) ? `<div><small>Set aside</small><b>${money(earmarked(s))}</b></div>` : ''}</div><div class="actions"><button data-tab="decisions" class="primary">Can I afford this? ${icon('arrow')}</button><button data-close class="glass">${icon('plus')} Close today</button></div>${capacityHelp(s)}</article><article class="card insight"><span class="eyebrow">NEXT PAYMENT</span><h2>${next ? esc(next.note) : 'No upcoming payment recorded'}</h2><strong class="big">${next ? money(next.amount) : '—'}</strong><p>${next ? 'Due ' + (next.date ? displayDate(next.date) : 'date needed') : 'Add expected one-off payments for a better forecast.'}</p><button class="textbutton" data-tab="records" data-focus="${esc(paymentTarget(s, next?.id))}">Review payments ${icon('arrow')}</button><details class="outlook"><summary>Forecast details</summary><p>${d ? 'Estimates are based on the numbers you provided.' : 'Follow the steps below to check what you can afford.'} Last recorded activity: ${displayDate(s.entries
                     .map((e) => e.date)
                     .sort()
-                    .at(-1) ?? '')}. Closed days: ${(s.closes ?? []).length}.</p><span class="eyebrow">BUSINESS OUTLOOK</span><p>${d ? (d.stress.firstShortage !== null ? 'If business slows, cash may run out on day ' + d.stress.firstShortage : d.stress.firstBreach !== null ? 'If business slows, emergency money may fall below target on day ' + d.stress.firstBreach : 'Your emergency money stays intact for 30 days in the modeled slower-business scenario.') : 'Add your usual sales, expenses and upcoming payments to see estimates.'}</p></details></article></div><section class="quick-actions" aria-label="Quick business actions"><button data-record="sale" class="card quick-action">${icon('down')}<span><b>Record a sale</b><small>Cash received</small></span></button><button data-record="expense" class="card quick-action">${icon('arrow')}<span><b>Record expense</b><small>Money spent</small></span></button><button data-record="stock" class="card quick-action">${icon('records')}<span><b>Bought stock</b><small>Inventory purchase</small></span></button><button data-tab="assistant" class="card quick-action">${icon('assistant')}<span><b>Ask Margin</b><small>Use your own words</small></span></button></section>${readinessPanel()}<div class="metrics">${metric('Recorded profit · last 7 days', money(p.hasRecords ? p.profit : null), !p.hasRecords ? 'No recorded activity' : p.profit === null ? 'Add what the goods sold cost you' : 'Recorded activity only · before interest and tax')}${metric('How long your money can last', runway(f, horizon), 'Expected conditions; no guarantee', 'runway')}${metric('Recorded sales · last 7 days', money(p.revenue), 'Cash and credit sales')}</div><div class="bottom-grid"><article class="card"><div class="sectionhead"><div><span class="eyebrow">LOOKING AHEAD</span><h2>How your money may change</h2></div><div class="seg"><button data-horizon="7" class="${horizon === 7 ? 'selected' : ''}">7D</button><button data-horizon="30" class="${horizon === 30 ? 'selected' : ''}">30D</button><button data-horizon="90" class="${horizon === 90 ? 'selected' : ''}">90D</button></div></div><div id="home-chart">${chart(s, horizon, 20, 15)}</div><small class="muted">Closing cash and stress-case daily lows (after earmarks). The daily low shows cash after payments, before receipts.</small></article><article class="card"><div class="sectionhead"><h2>Recent activity</h2><button class="textbutton" data-tab="records">View all</button></div>${transactions(5)}</article></div>`
+                    .at(-1) ?? '')}. Closed days: ${(s.closes ?? []).length}.</p><span class="eyebrow">BUSINESS OUTLOOK</span><p>${d ? (d.stress.firstShortage !== null ? 'If business slows, cash may run out on day ' + d.stress.firstShortage : d.stress.firstBreach !== null ? 'If business slows, emergency money may fall below target on day ' + d.stress.firstBreach : 'Your emergency money stays intact for 30 days in the modeled slower-business scenario.') : 'Add your usual sales, expenses and upcoming payments to see estimates.'}</p></details></article></div><section class="quick-actions" aria-label="Quick business actions"><button data-fast="sale" class="card quick-action">${icon('down')}<span><b>Record a sale</b><small>Cash received</small></span></button><button data-fast="expense" class="card quick-action">${icon('arrow')}<span><b>Record expense</b><small>Money spent</small></span></button><button data-fast="stock" class="card quick-action">${icon('records')}<span><b>Bought stock</b><small>Inventory purchase</small></span></button><button data-tab="assistant" class="card quick-action">${icon('assistant')}<span><b>Ask Margin</b><small>Use your own words</small></span></button></section>${readinessPanel()}${todayPanel(s)}<div class="metrics">${metric('Recorded profit · last 7 days', money(p.hasRecords ? p.profit : null), !p.hasRecords ? 'No recorded activity' : p.profit === null ? 'Add what the goods sold cost you' : 'Recorded activity only · before interest and tax')}${metric('How long your money can last', runway(f, horizon), 'Expected conditions; no guarantee', 'runway')}${metric('Recorded sales · last 7 days', money(p.revenue), 'Cash and credit sales')}</div><div class="bottom-grid"><article class="card"><div class="sectionhead"><div><span class="eyebrow">LOOKING AHEAD</span><h2>How your money may change</h2></div><div class="seg"><button data-horizon="7" class="${horizon === 7 ? 'selected' : ''}">7D</button><button data-horizon="30" class="${horizon === 30 ? 'selected' : ''}">30D</button><button data-horizon="90" class="${horizon === 90 ? 'selected' : ''}">90D</button></div></div><div id="home-chart">${chart(s, horizon, 20, 15)}</div><small class="muted">Closing cash and stress-case daily lows (after earmarks). The daily low shows cash after payments, before receipts.</small></article><article class="card"><div class="sectionhead"><h2>Recent activity</h2><button class="textbutton" data-tab="records">View all</button></div>${transactions(5)}</article></div>`
                 : tab === 'assistant'
                     ? assistantPanel()
                     : tab === 'records'
@@ -245,36 +280,110 @@ export function mount(root) {
                             .map((c) => `<div class="debtrow"><b>${esc(c.reason)}</b><small>${c.at} · ${esc(kinds[c.before.kind])} · ${money(c.before.amount)} → ${c.after ? money(c.after.amount) : 'Deleted'}</small></div>`)
                             .join('') || '<p class="muted">No individual record corrections yet.</p>'}</article><article class="card"><h2>Upcoming payments</h2><p class="muted">Only one-off payments not already included in daily expenses or stock. Record its payment and clear the commitment together. Do not add supplier credit here if it is already tracked as a debt.</p><form id="obligation">${field('Amount (₦)', 'amount', '', 'number', 'required')}${field('Due date', 'date', day(), 'date', 'required')}${field('Description', 'note', '', 'text', 'required maxlength="200"')}<button class="primary">Add payment</button></form></article><article class="card" id="scheduled-payments"><h2>Scheduled payments</h2>${obligations()}</article></div></details></div>`
                         : tab === 'decisions'
-                            ? `<div class="bottom-grid"><article class="card"><span class="eyebrow">BEFORE YOU SPEND</span><h2>Can I afford this?</h2><form id="simulation">${field('Money for buying more stock (₦)', 'purchase', val(purchase))}${field('Money to take home (₦)', 'withdraw', val(withdraw))}<details class="scenario-options"><summary>What if business slows down?</summary><p class="muted">Explore a different scenario. The standard 30-day check always uses 20% lower cash sales and 15% higher stock costs.</p>${field('What if cash sales fall by (%)', 'drop', drop, 'number', 'max="100"')}${field('What if stock costs rise by (%)', 'rise', rise, 'number', 'max="100"')}</details><button class="primary">Check affordability</button></form></article><article class="card decision-output"><p class="muted" id="simulation-pending" hidden>Amounts have changed. Select Check affordability to update these results.</p><div id="decision-results">${decisionResults(s, purchase, withdraw, horizon, drop, rise)}</div><small class="muted">Simulation only. No transactions or transfers occur. Longer horizons assume unchanged daily activity and known commitments; uncertainty grows over time. Savings allocations continue to use the default 30-day reserve policy.</small></article></div>${readinessPanel()}`
+                            ? `<div class="bottom-grid"><article class="card"><span class="eyebrow">BEFORE YOU SPEND</span><h2>Can I afford this?</h2><form id="simulation">${field('Money for buying more stock (₦)', 'purchase', val(purchase))}${field('Money to take home (₦)', 'withdraw', val(withdraw))}<details class="scenario-options"><summary>What if business slows down?</summary><p class="muted">Explore a different scenario. The standard 30-day check always uses 20% lower cash sales and 15% higher stock costs.</p>${field('What if cash sales fall by (%)', 'drop', drop, 'number', 'max="100"')}${field('What if stock costs rise by (%)', 'rise', rise, 'number', 'max="100"')}</details><button class="primary">Check affordability</button></form></article><article class="card decision-output"><p class="muted" id="simulation-pending" hidden>Amounts have changed. Select Check affordability to update these results.</p><div id="decision-results">${decisionResults(s, purchase, withdraw, horizon, drop, rise)}</div><div class="actions"><button class="primary" data-book hidden>Record completed spending</button><button class="secondary" data-retry>Try another amount</button></div><small class="muted">Checking never moves money. Record only purchases or withdrawals you already made. Longer horizons assume unchanged daily activity and known commitments; uncertainty grows over time. Savings allocations continue to use the default 30-day reserve policy.</small></article></div>${readinessPanel()}`
                             : tab === 'reserves'
-                                ? `<div class="overview-grid"><article class="hero reservehero"><span>Emergency money</span><div class="balance">${b.reserveReviewed === false ? 'Not set' : money(b.reserve)}</div><p>Keep this money available for unexpected costs.</p><div class="hero-bottom"><div><small>Money not set aside</small><b>${money(operatingCash(s))}</b></div><div><small>Estimated spending capacity · 30 days</small><b>${money(d?.surplus ?? null)}</b></div>${warningPanel(d?.warning)}</div></article><article class="card"><h2>Choose emergency money</h2><form id="reserve">${field('Emergency money to keep aside (₦)', 'reserve', b.reserveReviewed === false ? '' : val(b.reserve), 'number', 'required')}<button class="primary">Save emergency money</button></form><p class="muted">This is a planning threshold, not a savings account. No money is held or invested by Margin.</p></article></div><article class="card"><h2>How surplus is calculated</h2><p>We exclude virtual goal earmarks, then use the lowest projected operating cash balance over 30 days, including payments before receipts, then subtract your reserve. The estimate uses the more conservative of expected conditions and a 20% receipts drop with 15% higher daily stock costs.</p></article>${goalsPanel(s, projection)}`
+                                ? `<div class="overview-grid"><article class="hero reservehero"><span>Emergency money</span><div class="balance">${b.reserveReviewed === false ? 'Not set' : money(b.reserve)}</div><p>Keep this money available for unexpected costs.</p><div class="hero-bottom"><div><small>Money not set aside</small><b>${money(operatingCash(s))}</b></div><div><small>Estimated spending capacity · 30 days</small><b>${money(d?.surplus ?? null)}</b></div>${warningPanel(d?.warning)}</div></article><article class="card"><h2>Choose emergency money</h2><form id="reserve">${field('Emergency money to keep aside (₦)', 'reserve', b.reserveReviewed === false ? '' : val(b.reserve), 'number', 'required')}<button class="primary">Save emergency money</button></form><p class="muted">This is a planning threshold, not a savings account. No money is held or invested by Margin.</p></article></div><article class="card"><h2>How surplus is calculated</h2><p>We exclude money set aside for goals. We subtract emergency money from the lowest cash balance expected over 30 days, counting bills before daily sales. The estimate uses the more conservative of expected conditions and a 20% receipts drop with 15% higher daily stock costs.</p></article>${goalsPanel(s, projection)}`
                                 : `<div class="bottom-grid"><article class="card"><h2>Your business and usual daily activity</h2><form id="business">${field('Business name', 'name', b.name, 'text', 'required maxlength="100"')}${field('Opening cash (₦)', 'opening', val(b.openingCash), 'number', 'required ' + (s.entries.length || (s.closes ?? []).length ? 'readonly' : ''))}${field('Opening date', 'openingDate', b.openingDate, 'date', 'required max="' + day() + '" ' + (s.entries.length || (s.closes ?? []).length ? 'readonly' : ''))}${field('Usual cash sales per day (₦)', 'dailyReceipts', val(b.dailyReceipts))}${field('Usual cash spent on stock per day (₦)', 'dailyStock', val(b.dailyStock))}${field('Usual other expenses per day (₦)', 'dailyExpenses', val(b.dailyExpenses))}<label class="check"><input type="checkbox" name="complete" ${b.obligationsComplete ? 'checked' : ''}> I have included all known upcoming cash commitments (including loan repayments) and avoided double counting.</label><details class="activity-suggestion"><summary>Suggest daily amounts from records</summary><p>Review the last seven completed days before using their averages. Only confirm days with complete sales, stock and expense records, including days with no activity.</p>${Array.from({ length: 7 }, (_, i) => day(i - 7))
                                     .map((date) => `<label class="check"><input type="checkbox" name="reviewedDay" value="${date}" ${(s.closes ?? []).some((c) => c.date === date) ? 'checked disabled' : ''}> ${date} ${(s.closes ?? []).some((c) => c.date === date) ? '· Daily summary saved' : '· I reviewed this day'}</label>`)
                                     .join('')}<button type="button" class="secondary" data-history>Review suggested daily amounts</button></details><button class="primary">Save business inputs</button></form><small>Enter zero only if the amount is known to be zero. Leave unknown amounts blank. Forecasts use saved assumptions. You can fill them from seven consecutive closed days, then review them.</small></article><article class="card"><h2>Confirm your balance & protect your records</h2><form id="reconcile">${field('Actual cash + bank balance (₦)', 'actual', '', 'number', 'required')}${field('Reason / balance check note', 'reason', 'Daily balance check', 'text', 'required maxlength="175"')}<button class="secondary">Confirm actual balance</button></form><p class="muted">Your records stay in this browser, not in a cloud account. Clearing site data or changing devices can remove access. Export a backup regularly.</p><div class="storage-protection"><button type="button" class="secondary" data-persist-storage>Reduce risk of browser data removal</button><small id="persistence-status" role="status">Ask your browser to keep Margin data when storage is low. This is not a backup.</small></div><div class="stack" id="backup-tools"><p id="backup-date" class="muted" role="status">${esc(backupLabel())}</p><section class="workspace-security"><h3>Workspace privacy</h3><p class="muted">${workspace.protected ? 'Encrypted on this device. Automatically locks after five minutes of inactivity. Save your entries before leaving; unsaved input will be discarded when it locks.' : 'Records are currently stored without application-level encryption. Protect this workspace on shared devices.'}</p><form id="workspace-protect"><label>${workspace.protected ? 'New workspace passphrase' : 'Workspace passphrase'} (at least 12 characters)<input type="password" name="password" minlength="12" maxlength="1024" required autocomplete="new-password"></label><label>Repeat passphrase<input type="password" name="repeat" minlength="12" maxlength="1024" required autocomplete="new-password"></label><button class="secondary">${workspace.protected ? 'Change workspace passphrase' : 'Encrypt local workspace'}</button><small>Keep the passphrase and a separate encrypted backup. A forgotten passphrase cannot be recovered. Existing exports are not changed.</small></form>${workspace.protected ? '<button class="secondary" type="button" data-lock-workspace>Lock workspace</button>' : ''}</section><button data-export class="secondary">Export JSON backup</button><form id="encrypted-export"><label>Backup passphrase (at least 12 characters)<input type="password" name="password" minlength="12" maxlength="1024" required autocomplete="new-password"></label><button class="secondary">Export encrypted backup</button><small>Keep this passphrase. Margin cannot recover it. Encryption requires HTTPS or localhost.</small></form><p class="muted">Plain JSON exports are not encrypted. Keep them private.</p><label>Restore passphrase (encrypted files only)<input type="password" id="restore-password" maxlength="1024" autocomplete="off"></label><label class="secondary file">Restore JSON or encrypted backup<input type="file" id="restore" accept="application/json,.json"></label><button class="secondary" data-demo>Load sample business</button><button class="danger" data-new>Start a new business</button></div></article></div>`;
-        root.innerHTML = `<div class="shell"><a class="skip-link" href="#main-content">Skip to content</a><aside class="sidebar"><div class="brand"><img class="logo brand-mark" src="./icon.svg" alt="" width="42" height="42"><span>margin<span class="branddot">.</span></span></div><div class="workspace"><small>WORKSPACE</small><b>${esc(b.name)}</b><span>${s.demo ? 'Sample business' : 'Local workspace'}</span></div><nav aria-label="Main navigation">${nav()}</nav></aside><main id="main-content" tabindex="-1"><div class="mobile-topbar"><div class="mobile-brand"><img class="logo brand-mark" src="./icon.svg" alt="" width="42" height="42"><b>margin.</b></div><details class="mobile-menu"><summary aria-label="Menu">${icon('menu')}<span>Menu</span><svg class="menu-chevron" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg></summary><nav class="mobile-nav" aria-label="Mobile navigation">${nav()}</nav></details></div><header><div class="heading-copy"><h1 tabindex="-1">${tab === 'home' ? esc(b.name) : heading}</h1></div><span class="date">${displayDate(day())}</span></header>${s.demo ? '<div class="demo"><span>Sample business</span><button data-new>Start my business →</button></div>' : ''}<div id="feedback" aria-live="polite">${error ? `<div role="alert" class="error">${esc(error)}</div>` : notice ? `<div class="saved-notice" role="status">${esc(notice)}</div>` : ''}</div><div class="content">${main}${tab === 'home' && !onboarding ? backupReminder() : ''}</div><footer class="product-footer"><div class="footer-grid"><div class="footer-brand"><div class="brand"><img class="logo brand-mark" src="./icon.svg" alt="" width="42" height="42"><span>margin<span class="branddot">.</span></span></div><p>Financial clarity for small businesses.</p><span class="footer-tag">Know before you spend.</span></div><nav class="footer-links" aria-label="Product shortcuts"><h2>Product</h2><button type="button" data-tab="home">Overview</button><button type="button" data-tab="records">Records</button><button type="button" data-tab="decisions">Decisions</button><button type="button" data-tab="reserves">Savings</button><button type="button" data-tab="assistant">Assistant</button><button type="button" data-tab="settings">Settings</button></nav><nav class="footer-links" aria-label="Resources"><h2>Resources</h2><a href="https://github.com/Tajudeeen/margin#readme" target="_blank" rel="noopener noreferrer">Documentation</a><a href="https://github.com/Tajudeeen/margin/issues" target="_blank" rel="noopener noreferrer">Support &amp; feedback</a><a href="https://github.com/Tajudeeen/margin" target="_blank" rel="noopener noreferrer">Open source</a></nav><div class="footer-links"><h2>Trust &amp; privacy</h2><button type="button" data-tab="settings">Backups &amp; settings</button><details><summary>Privacy &amp; limitations</summary><p>Records stay in this browser. Optional Groq requests send only consented text. Financial estimates are not guarantees. Margin does not hold or move money.</p></details></div></div><div class="footer-bottom"><span>© 2026 Margin · Built for small businesses.</span><span>NGN · Local-first · Zura Hack</span></div></footer></main><nav class="phone-nav" aria-label="Phone navigation">${phoneNav()}</nav></div>`;
+        root.innerHTML = `<div class="shell"><a class="skip-link" href="#main-content">Skip to content</a><aside class="sidebar"><div class="brand"><img class="logo brand-mark" src="./icon.svg" alt="" width="42" height="42"><span>margin<span class="branddot">.</span></span></div><div class="workspace"><small>WORKSPACE</small><b>${esc(b.name)}</b><span>${s.demo ? 'Sample business' : 'Local workspace'}</span></div><nav aria-label="Main navigation">${nav()}</nav></aside><main id="main-content" tabindex="-1"><div class="mobile-topbar"><div class="mobile-brand"><img class="logo brand-mark" src="./icon.svg" alt="" width="42" height="42"><b>margin.</b></div><details class="mobile-menu"><summary aria-label="Menu">${icon('menu')}<span>Menu</span><svg class="menu-chevron" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg></summary><nav class="mobile-nav" aria-label="Mobile navigation">${nav()}</nav></details></div><header><div class="heading-copy"><h1 tabindex="-1">${tab === 'home' ? esc(b.name) : heading}</h1></div><span class="date">${displayDate(day())}</span></header>${s.demo ? '<div class="demo"><span>Sample business</span><button data-new>Start my business →</button></div>' : ''}<div id="feedback" aria-live="polite">${error ? `<div role="alert" class="error">${esc(error)}</div>` : notice ? `<div class="saved-notice" role="status">${esc(notice)}${undoIds.length ? '<button type="button" class="textbutton" data-undo>Undo</button>' : ''}</div>` : ''}</div><div class="content">${recovery ? '<div class="resume"><b>Unsaved quick entry</b><button class="textbutton" data-resume>Resume draft</button><button class="textbutton" data-forget>Discard</button></div>' : ''}${main}${tab === 'home' && !onboarding ? backupReminder() : ''}</div><footer class="product-footer"><div class="footer-grid"><div class="footer-brand"><div class="brand"><img class="logo brand-mark" src="./icon.svg" alt="" width="42" height="42"><span>margin<span class="branddot">.</span></span></div><p>Financial clarity for small businesses.</p><span class="footer-tag">Know before you spend.</span></div><nav class="footer-links" aria-label="Product shortcuts"><h2>Product</h2><button type="button" data-tab="home">Overview</button><button type="button" data-tab="records">Records</button><button type="button" data-tab="decisions">Decisions</button><button type="button" data-tab="reserves">Savings</button><button type="button" data-tab="assistant">Assistant</button><button type="button" data-tab="settings">Settings</button></nav><nav class="footer-links" aria-label="Resources"><h2>Resources</h2><a href="https://github.com/Tajudeeen/margin#readme" target="_blank" rel="noopener noreferrer">Documentation</a><a href="https://github.com/Tajudeeen/margin/issues" target="_blank" rel="noopener noreferrer">Support &amp; feedback</a><a href="https://github.com/Tajudeeen/margin" target="_blank" rel="noopener noreferrer">Open source</a></nav><div class="footer-links"><h2>Trust &amp; privacy</h2><button type="button" data-tab="settings">Backups &amp; settings</button><details><summary>Privacy &amp; limitations</summary><p>Records stay in this browser. Optional Groq requests send only consented text. Financial estimates are not guarantees. Margin does not hold or move money.</p></details></div></div><div class="footer-bottom"><span>© 2026 Margin · Built for small businesses.</span><span>NGN · Local-first · Zura Hack</span></div></footer></main><nav class="phone-nav" aria-label="Phone navigation">${phoneNav()}</nav></div>`;
         const kindSelect = root.querySelector('#record [name=kind]');
         if (kindSelect) {
             if (e?.kind === 'adjustment') {
                 root.querySelector('#record').innerHTML =
-                    '<p>Reconciliation entries cannot be edited here. Reconcile again to correct the cash balance.</p><button type="button" data-cancel class="secondary">Back</button>';
-            }
-            else if (!e && pendingKind) {
-                kindSelect.value = pendingKind;
-                pendingKind = null;
+                    '<p>To correct your cash balance, check it again in Settings.</p><button type="button" data-cancel class="secondary">Back</button>';
             }
         }
         syncRecordFields();
         syncDailyClose();
         syncDraft();
     };
-    let pendingKind = null;
-    const update = async (next, resetBackup = false) => {
+    let undoIds = [];
+    let recovery = null;
+    let step = 0;
+    function sheet(body, label) {
+        const modal = document.createElement('dialog');
+        modal.className = 'entry-sheet card';
+        modal.setAttribute('aria-label', label);
+        modal.innerHTML =
+            '<button type="button" class="sheet-x" aria-label="Close" data-dismiss>×</button>' + body;
+        root.append(modal);
+        modal.addEventListener('cancel', (e) => {
+            e.preventDefault();
+            dismiss();
+        });
+        modal.dataset.opened = day();
+        modal.showModal();
+        modal.querySelector('input:not([disabled])')?.focus();
+    }
+    function keepDraft() {
+        const form = root.querySelector('#quick');
+        if (form && dirty)
+            recovery = {
+                kind: form.dataset.kind,
+                values: new FormData(form),
+                date: form.closest('dialog')?.dataset.opened ?? day(),
+            };
+    }
+    function dismiss() {
+        if (busy)
+            return;
+        const modal = root.querySelector('dialog');
+        const form = modal?.querySelector('form');
+        if (!modal || !form)
+            return;
+        if (form.id === 'quick')
+            keepDraft();
+        else if (!canDiscard())
+            return;
+        draftGuard.saved(form.id);
+        dirty = draftGuard.dirty;
+        modal.close();
+        modal.remove();
+        if (recovery)
+            render();
+    }
+    function showStep(form, index) {
+        step = index;
+        form.querySelectorAll('fieldset').forEach((el, i) => {
+            el.disabled = el.hidden = i !== step;
+        });
+        form.querySelector('progress').value = step + 2;
+        form.querySelector('[data-back]').hidden = !step;
+        form.querySelector('button[type=submit]').textContent = step === 3 ? 'Show my forecast' : 'Continue';
+        form.querySelector('fieldset:not([hidden]) input,fieldset:not([hidden]) button')?.focus();
+    }
+    function resumeDraft() {
+        if (!recovery)
+            return;
+        const { kind, values, date } = recovery;
+        if (date !== day()) {
+            alert('This draft is from a previous day. Use Records to enter it with the correct date.');
+            return;
+        }
+        sheet(quickSheet(s, kind, afterCountField()), 'Review draft');
+        const form = root.querySelector('#quick');
+        for (const key of ['amount', 'note', 'cost', 'linkId']) {
+            const input = form.querySelector('[name=' + key + ']');
+            if (input && values.has(key))
+                input.value = String(values.get(key));
+        }
+        form.querySelector('details').open = true;
+        dirty = true;
+        draftGuard.mark('quick');
+    }
+    const update = async (next, resetBackup = false, added = [], message = 'Changes saved in this workspace.') => {
         if (busy)
             return;
         if (storageBlocked) {
             error = 'Saving is blocked. Reload the workspace to recover current records before making changes.';
             const feedback = root.querySelector('#feedback');
-            if (feedback)
+            if (root.querySelector('dialog form')) {
+                const form = root.querySelector('dialog form');
+                form.querySelector('.form-error')?.remove();
+                form.insertAdjacentHTML('afterbegin', `<p role="alert" class="error form-error">${esc(error)}</p>`);
+            }
+            else if (feedback)
                 feedback.innerHTML = `<div role="alert" class="error">${esc(error)}</div>`;
             else
                 render();
@@ -286,6 +395,13 @@ export function mount(root) {
             channel?.postMessage('changed');
             if (resetBackup || s.demo !== next.demo || s.business.openingDate !== next.business.openingDate)
                 clearBackup();
+            undoIds = added;
+            if (resetBackup || root.querySelector('#quick'))
+                recovery = null;
+            if (root.querySelector('#book')) {
+                purchase = withdraw = 0;
+                tab = 'home';
+            }
             s = next;
             initialized = true;
             dirty = false;
@@ -293,7 +409,7 @@ export function mount(root) {
             if (projection && !(s.goals ?? []).some((g) => g.id === projection.goalId))
                 projection = null;
             error = '';
-            notice = resetBackup ? '' : 'Changes saved in this workspace.';
+            notice = resetBackup ? '' : message;
             editing = null;
             onboarding = false;
             answer = [];
@@ -306,7 +422,12 @@ export function mount(root) {
             }
             error = String(e.message || e);
             const feedback = root.querySelector('#feedback');
-            if (feedback)
+            if (root.querySelector('dialog form')) {
+                const form = root.querySelector('dialog form');
+                form.querySelector('.form-error')?.remove();
+                form.insertAdjacentHTML('afterbegin', `<p role="alert" class="error form-error">${esc(error)}</p>`);
+            }
+            else if (feedback)
                 feedback.innerHTML = `<div role="alert" class="error">${esc(error)}</div>`;
             else
                 render();
@@ -341,6 +462,9 @@ export function mount(root) {
             const pending = root.querySelector('#simulation-pending');
             if (pending)
                 pending.hidden = false;
+            const book = root.querySelector('[data-book]');
+            if (book)
+                book.hidden = true;
             root.querySelector('.decision-output')?.classList.add('results-stale');
         }
         if (form?.id === 'assistant-confirm' && target.name !== 'confirmed') {
@@ -350,13 +474,13 @@ export function mount(root) {
             syncDraft();
         }
         if (form &&
-            /^(record|close|setup|obligation|business|reconcile|reserve|goal-create|goal-add-.*|goal-release-.*|settle-.*|due-.*|pay-.*|assistant-draft|assistant-confirm|simulation)$/.test(form.id)) {
+            /^(quick|guide|book|record|close|setup|obligation|business|reconcile|reserve|goal-create|goal-add-.*|goal-release-.*|settle-.*|due-.*|pay-.*|assistant-draft|assistant-confirm|simulation)$/.test(form.id)) {
             dirty = true;
             draftGuard.mark(form.id);
         }
     };
     const beforeLeave = (event) => {
-        if (dirty || busy || workspace.busy) {
+        if (dirty || recovery || busy || workspace.busy) {
             event.preventDefault();
             event.returnValue = '';
         }
@@ -421,6 +545,8 @@ export function mount(root) {
             return;
         try {
             workspace.lock();
+            recovery = null;
+            undoIds = [];
             lockMessage = automatic
                 ? 'Locked after inactivity. Saved records are intact; any unsaved inputs were discarded.'
                 : '';
@@ -629,6 +755,38 @@ export function mount(root) {
         const a = t.dataset;
         if (busy)
             return;
+        if (a.dismiss !== undefined) {
+            dismiss();
+            return;
+        }
+        if (a.fill) {
+            const amount = root.querySelector('#quick [name=amount]');
+            amount.value = a.fill;
+            amount.dispatchEvent(new Event('input', { bubbles: true }));
+            amount.focus();
+            return;
+        }
+        if (a.addBill !== undefined) {
+            const list = root.querySelector('#bills');
+            list.insertAdjacentHTML('beforeend', paymentRow());
+            list.lastElementChild?.querySelector('input')?.focus();
+            return;
+        }
+        if (a.removeBill !== undefined) {
+            t.closest('.plan-bill')?.remove();
+            return;
+        }
+        if (a.back !== undefined) {
+            t.closest('form')?.querySelector('.form-error')?.remove();
+            showStep(t.closest('form'), step - 1);
+            return;
+        }
+        if (a.retry !== undefined) {
+            const input = root.querySelector('#simulation [name=purchase]');
+            input.focus();
+            input.select();
+            return;
+        }
         if (a.lockedBackup !== undefined) {
             void lockedBackup();
             return;
@@ -684,6 +842,55 @@ export function mount(root) {
             a.reportCsv === undefined &&
             !canDiscard())
             return;
+        if (a.fast ||
+            a.book !== undefined ||
+            a.guide !== undefined ||
+            a.resume !== undefined ||
+            a.undo !== undefined) {
+            if (!(await verify()) || busy || !root.contains(t) || root.querySelector('dialog'))
+                return;
+            if (a.resume !== undefined) {
+                resumeDraft();
+                return;
+            }
+            if (a.fast) {
+                if (recovery?.kind === a.fast) {
+                    resumeDraft();
+                    return;
+                }
+                if (recovery) {
+                    if (!confirm('Discard your unsaved ' +
+                        quickLabels[recovery.kind].toLowerCase() +
+                        ' and start a different entry?'))
+                        return;
+                    recovery = null;
+                    root.querySelector('.resume')?.remove();
+                }
+                sheet(quickSheet(s, a.fast, afterCountField()), 'Quick entry');
+                return;
+            }
+            if (a.guide !== undefined) {
+                step = 0;
+                sheet(guide(s), 'Forecast setup');
+                return;
+            }
+            if (a.undo !== undefined && undoIds.length) {
+                if (confirm('Undo this entry? The correction stays in your history. Check your balance again afterwards.'))
+                    void update(undoEntries(s, undoIds), false, [], 'Entry undone. Check your balance to refresh estimates.');
+                return;
+            }
+            if (a.book !== undefined && !t.hidden && (purchase || withdraw)) {
+                sheet(`<form id="book"><h2>Record completed spending</h2>${purchase ? '<p>Stock purchase · ' + money(purchase) + '</p>' : ''}${withdraw ? '<p>Money taken home · ' + money(withdraw) + '</p>' : ''}<p>Today’s cash will decrease by <b>${money(purchase + withdraw)}</b>. No payment will be sent.</p>${afterCountField()}<label class="check"><input type="checkbox" name="done" required> I already spent this money and haven’t recorded it yet.</label><button class="primary">Save to records</button></form>`, 'Confirm completed spending');
+                return;
+            }
+        }
+        if (a.forget !== undefined) {
+            if (confirm('Discard this unsaved entry?')) {
+                recovery = null;
+                render();
+            }
+            return;
+        }
         if (a.cancelRestore !== undefined) {
             restoreDraft = null;
             error = '';
@@ -801,15 +1008,6 @@ export function mount(root) {
             window.scrollTo(0, 0);
             if (a.focus)
                 focusSection(a.focus);
-            return;
-        }
-        if (a.record) {
-            pendingKind = a.record;
-            editing = null;
-            tab = 'records';
-            render();
-            root.querySelector('#record')?.scrollIntoView({ block: 'start' });
-            root.querySelector('#record [name=amount]')?.focus({ preventScroll: true });
             return;
         }
         if (a.edit) {
@@ -960,6 +1158,45 @@ export function mount(root) {
             return;
         const f = new FormData(form), get = (k) => String(f.get(k) ?? ''), m = (k) => minor(get(k)), opt = (k) => (get(k).trim() === '' ? null : m(k));
         try {
+            if (form.closest('dialog') && form.closest('dialog')?.dataset.opened !== day())
+                throw Error('The date changed. Close this form and review the correct date before recording.');
+            if (form.id === 'guide') {
+                if (step === 2) {
+                    for (const value of f.getAll('billAmount'))
+                        if (!minor(String(value)))
+                            throw Error('Enter a positive payment amount or remove the payment.');
+                    if (f.getAll('billName').some((v) => !String(v).trim()))
+                        throw Error('Name every payment so you can identify it.');
+                }
+                form.querySelector('.form-error')?.remove();
+                if (step < 3) {
+                    showStep(form, step + 1);
+                    return;
+                }
+                form.querySelectorAll('fieldset').forEach((el) => (el.disabled = false));
+                const data = new FormData(form);
+                form.querySelectorAll('fieldset').forEach((el, i) => (el.disabled = i !== step));
+                const planned = finishGuide(s, data, id);
+                tab = 'home';
+                void update(planned, false, [], decision(planned) ? 'Your forecast is ready.' : 'Plan saved. Complete the remaining checks below.');
+                return;
+            }
+            if (form.id === 'quick' || form.id === 'book') {
+                if (form.id === 'book' && !decision(s, purchase, withdraw)?.affordable)
+                    throw Error('Check affordability again before recording.');
+                if (form.id === 'book' && !f.has('done'))
+                    throw Error('Confirm the completed spending.');
+                if (s.closes?.some((c) => c.date === day()) && form.dataset.kind !== 'collection')
+                    throw Error('Today already has a daily summary. Reopen it in Records first.');
+                const rows = form.id === 'quick'
+                    ? [quickEntry(s, form.dataset.kind, f, id())]
+                    : completedEntries(purchase, withdraw, id);
+                if (!rows.length)
+                    throw Error('Check your amounts first.');
+                const updated = appendEntries(s, rows, s.closes, f.has('afterCount'));
+                void update(updated, false, rows.map((e) => e.id), rows.map((e) => kinds[e.kind] + ' ' + money(e.amount)).join(' · ') + ' saved.');
+                return;
+            }
             if (form.id === 'workspace-unlock') {
                 void unlockWorkspace(get('password'));
                 return;
@@ -1159,7 +1396,7 @@ export function mount(root) {
                     void update(correctRecord(s, editing, entry, get('reason')));
                     return;
                 }
-                void update(appendEntries(s, [entry], s.closes, f.has('afterCount')));
+                void update(appendEntries(s, [entry], s.closes, f.has('afterCount')), false, [entry.id]);
                 return;
             }
             else if (form.id === 'obligation') {
@@ -1172,7 +1409,7 @@ export function mount(root) {
             else if (form.id === 'business') {
                 if ((s.entries.length || (s.closes ?? []).length) &&
                     (m('opening') !== s.business.openingCash || get('openingDate') !== s.business.openingDate))
-                    throw Error('Opening values are locked after recording activity. Reconcile instead.');
+                    throw Error('Opening values are locked after recording activity. Check your actual balance instead.');
                 next.business = {
                     ...next.business,
                     ...(m('opening') !== s.business.openingCash || get('openingDate') !== s.business.openingDate
@@ -1213,6 +1450,11 @@ export function mount(root) {
                     const pending = root.querySelector('#simulation-pending');
                     if (pending)
                         pending.hidden = true;
+                    const book = root.querySelector('[data-book]');
+                    if (book)
+                        book.hidden = !(p || w) || !decision(s, p, w)?.affordable;
+                    if (window.innerWidth <= 680)
+                        results.scrollIntoView({ block: 'start' });
                     form.querySelector('.form-error')?.remove();
                 }
                 return;

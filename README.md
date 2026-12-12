@@ -96,7 +96,15 @@ Protected workspaces automatically lock after five minutes without interaction, 
 
 New business setup requires only the name and starting cash/bank amounts. Emergency money and usual daily sales, stock and expenses are entered later through guided next steps. The financial engine treats an unreviewed emergency reserve as incomplete; a new business cannot obtain spending estimates simply by accepting a silent zero. Existing workspaces retain their saved reserve. The dashboard and decision screens use plain-language labels, and scenario assumptions are expandable. Manual accounting categories and all existing validation rules remain available.
 
-## Daily workflow refinement
+After creating a business, select **Guide me through my forecast** on Overview. The remaining four steps cover cash sales, recurring spending, one-off payments and emergency money. Review all payments before confirming. The guide saves these inputs together on the final step.
+
+## Daily workflow
+
+- Use Overview to save a sale, expense or stock purchase. When a customer owes money, select **Record repayment** and choose the credit sale. **Review today** shows the cash movements so far. Use Records for older entries or other transaction types.
+- Closing a quick entry keeps one draft in this tab. Resume or discard it on the dashboard. After a conflicting save, an unprotected workspace can refresh and review the draft if the business still matches. Locking, reloading or replacing the workspace clears it. Drafts never go into backups.
+- Select **Why this amount?** for an explanation based on your own forecast. After an affordable check, choose **Record completed spending** only if you have already spent the money. Confirming records the purchases or withdrawals together. Margin never moves funds.
+- **Undo** in the save notice reverses the latest eligible entry or spending batch and preserves its correction history. Review the balance and payment list again when requested.
+
 
 Records starts with quick entry, followed by daily summary and transaction history. Quick amount buttons and context-sensitive cost and credit due-date fields reduce unnecessary inputs. Reports, debts and upcoming payments remain available in an expandable section. Daily summaries are disabled for dates with existing individual summary-category records; the engine still rejects duplicates. Assistant drafts allow type, amount, note and applicable cost edits, preview the resulting cash movement and require renewed confirmation. Unresolved ambiguities still block saving. Decision results distinguish immediate cash, the emergency target and the standard 30-day check; editing inputs marks the previous result stale.
 

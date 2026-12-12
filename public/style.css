@@ -223,3 +223,54 @@ header .date{display:none}
  .statline>b{max-width:100%;text-align:left}
  .more>div .nav span{font-size:14px}
 }
+
+/* Focused transaction and forecast sheets */
+.entry-sheet{width:min(460px,94vw);max-height:90dvh;margin:auto;padding:28px;border:0;box-shadow:0 25px 90px #16112844;color:var(--ink);overscroll-behavior:contain}
+.entry-sheet::backdrop{background:#10101fcc;backdrop-filter:blur(3px)}
+.entry-sheet .sheet-x{position:absolute;right:12px;top:10px;min-width:44px;background:transparent;color:#544d69;font-size:24px}
+.entry-sheet h2{padding-right:30px;margin:4px 0 10px;font-size:24px;letter-spacing:-.025em}
+.entry-sheet form,.entry-sheet fieldset,.plan-bill{display:grid;gap:14px;min-width:0}
+.entry-sheet fieldset{border:0;padding:0;margin:0}
+.entry-sheet legend{color:#634692;font-weight:650;padding:0 0 8px}
+.entry-sheet progress{width:100%;height:9px;accent-color:#7051b6}
+.entry-sheet label{font-size:14px}
+.entry-sheet input,.entry-sheet select{font-size:16px;width:100%;min-width:0}
+.entry-sheet input[type=checkbox]{width:20px;flex:none}
+.entry-sheet .primary{min-height:48px;flex:1}
+.entry-sheet [name=amount]{font-weight:650;font-size:29px;letter-spacing:-.03em;padding:12px}
+.entry-sheet summary,.capacity-help summary{cursor:pointer;font-weight:600;font-size:14px;padding:10px 0}
+.entry-sheet details label{margin-top:12px}
+.entry-sheet .amount-shortcuts button{font-size:13px}
+.entry-sheet p{line-height:1.45;margin:0;font-size:15px}
+.entry-sheet .form-error{margin-top:28px}
+.entry-sheet li{overflow-wrap:anywhere}
+.entry-sheet fieldset[hidden],.entry-sheet button[hidden],[data-book][hidden]{display:none!important}
+.plan-bill{background:#f6f4fb;border-radius:14px;padding:12px;margin-bottom:8px}
+.day-strip,.resume{display:flex;gap:12px;align-items:center;padding:12px 18px;background:white;border:1px solid #e6e6ed;border-radius:16px;flex-wrap:wrap}
+.day-strip>div,.resume b{margin-right:auto}
+.day-strip small{display:block;margin-top:4px;font-size:13px}
+.resume{background:#f0edff;order:-4}
+.capacity-help{margin-top:10px;color:#efeaff}
+.capacity-help p{padding:8px 0}
+.next-steps [data-guide]{margin-bottom:14px}
+.decision-output .actions{margin:18px 0 12px}
+.saved-notice button{margin-left:12px}
+body:has(.entry-sheet[open]){overflow:hidden}
+@media(max-width:680px){
+ .entry-sheet{width:100%;max-width:none;margin:auto 0 0;max-height:94dvh;padding:24px 18px calc(24px + env(safe-area-inset-bottom));border-radius:24px 24px 0 0}
+ .day-strip{gap:6px 12px;padding:12px}
+ .day-strip>div{width:100%}
+ .capacity-help summary{padding:4px 0}
+ .decision-output .actions>*{width:100%}
+ .entry-sheet .amount-shortcuts{grid-template-columns:repeat(2,minmax(0,1fr))}
+ .content:has(.capacity) .next-steps{order:-1}
+}
+@media(prefers-reduced-motion:no-preference){
+ .entry-sheet[open]{animation:enter-sheet .17s ease-out}
+ @keyframes enter-sheet{from{opacity:0;transform:translateY(14px)}to{opacity:1;transform:none}}
+}
+.today-review{width:100%;border-top:1px solid #eeedf4}
+.today-review summary{cursor:pointer;font-size:14px;font-weight:650;padding:12px 0 4px}
+.today-review p{display:flex;justify-content:space-between;gap:12px;font-size:14px;overflow-wrap:anywhere}
+.today-review p b{flex:none;max-width:55%}
+.decision-result.baseline{background:#eeebfa;color:#382e59}

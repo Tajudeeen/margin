@@ -1,10 +1,18 @@
-# Margin · hackathon release candidate
+# Margin
 
 **Know before you spend.** Margin is a local-first financial decision tool for microbusinesses. Built from scratch for Zura Hack: Beta Edition (fintech and payments). It helps an owner understand cash runway, profit, restocking affordability, protected savings and downside scenarios. It is a planning prototype, not a bank, investment platform or guarantee of financial safety.
 
 ## Try it
 
 **Live application:** [exploremargin.vercel.app](https://exploremargin.vercel.app).
+
+### Can Ada afford ₦120,000 of stock?
+
+Ada has ₦260,000 in cash and a ₦25,000 operating profit. Her rent and supplier bill are due soon. In **Explore sample business → Decisions**, compare ₦120,000 with ₦60,000. Under slower sales, one choice puts cash ₦18,250 below her emergency target on day 10. The other leaves ₦41,750 above it.
+
+[Check the calculation and reproduce 60 scenarios](docs/validation.md) · [Read the demo walkthrough](docs/release-candidate.md) · [Automated checks](https://github.com/Tajudeeen/margin/actions/workflows/verify.yml)
+
+### Run locally
 
 The compiled web application is included. With Python installed, start the dependency-free version:
 

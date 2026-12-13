@@ -14,7 +14,8 @@
     "test:release": "node --test tests/release.test.mjs",
     "test:offline": "npm run preview:compile && node --test tests/*.test.mjs",
     "test:properties": "node --test tests/properties.fast-check.mjs",
-    "test:production": "python3 tests/production_smoke.py"
+    "test:production": "python3 tests/production_smoke.py",
+    "validate:finance": "npm run preview:compile && node --test tests/validation.test.mjs"
   },
   "dependencies": {
     "next": "^16.0.0",

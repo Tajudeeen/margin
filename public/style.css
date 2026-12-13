@@ -274,3 +274,12 @@ body:has(.entry-sheet[open]){overflow:hidden}
 .today-review p{display:flex;justify-content:space-between;gap:12px;font-size:14px;overflow-wrap:anywhere}
 .today-review p b{flex:none;max-width:55%}
 .decision-result.baseline{background:#eeebfa;color:#382e59}
+
+.sample-check{display:flex;flex-wrap:wrap;gap:8px;margin:12px 0 20px}
+.sample-check span{width:100%;font-size:14px}
+.sample-check button,.low-explanation summary{min-height:44px}
+.low-explanation{border-block:1px solid var(--line);margin:16px 0;padding:16px 0;overflow-wrap:anywhere}
+.low-explanation p{font-size:15px;line-height:1.55;margin:8px 0}
+.low-explanation summary{padding:12px 0;font-weight:650;cursor:pointer}
+.results-stale .low-explanation{display:none}
+#decision-results{scroll-margin-top:80px}

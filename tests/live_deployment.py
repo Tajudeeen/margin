@@ -7,7 +7,7 @@ import time
 
 ROOT=Path(__file__).resolve().parents[1]/'public'
 BASE='https://exploremargin.vercel.app'
-ASSETS=('index.html','sw.js','style.css','manifest.webmanifest','icon.svg')
+ASSETS=('index.html','sw.js','style.css','manifest.webmanifest','icon.svg','boot.js',*(p.relative_to(ROOT).as_posix() for p in sorted((ROOT/'modules').glob('*.js'))))
 
 def check():
     for asset in ASSETS:

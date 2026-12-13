@@ -55,6 +55,17 @@ try:
             expect(page.locator('.runway strong')).to_have_text(f'≥ {days} days')
         def nav(name):
             page.locator(f'.sidebar [data-tab={name}]').click()
+        nav('decisions')
+        for size, low, gap in [('120000','61,750.00','18,250.00 below'),('60000','121,750.00','41,750.00 above')]:
+            page.locator(f'[data-example="{size}"]').click()
+            panel = page.locator('.low-explanation')
+            expect(panel).to_contain_text(gap)
+            expect(panel).to_contain_text(low)
+            panel.locator('summary').click()
+            expect(panel.get_by_text('Shop rent',exact=False)).to_be_visible()
+            expect(panel.get_by_text('Supplier payment',exact=False)).to_be_visible()
+        nav('home')
+        expect(page.locator('.balance')).to_contain_text('260,000')
         # Footer must follow page content, not remain attached to the viewport.
         for width,height in ((1440,900),(768,800),(360,800)):
             page.set_viewport_size({'width':width,'height':height})

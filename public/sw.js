@@ -1,5 +1,5 @@
 const PREFIX='margin-scope:'+self.registration.scope+':';
-const CACHE=PREFIX+'v31';
+const CACHE=PREFIX+'v32';
 const ASSETS=['./index.html','./boot.js','./style.css','./modules/daily.js','./modules/savings-view.js','./modules/records-view.js','./modules/ui.js','./modules/assistant.js','./modules/engine.js','./modules/storage.js','./modules/workspace.js','./modules/workflow.js','./modules/draft-guard.js','./modules/financial-view.js','./modules/reports.js','./modules/backup.js','./manifest.webmanifest','./icon.svg'];
 const shell=new URL('./index.html',self.registration.scope).href;
 const urls=new Set(ASSETS.map(path=>new URL(path,self.registration.scope).href));
